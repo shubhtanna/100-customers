@@ -9,13 +9,13 @@ fs.mkdirSync(TMP,{recursive:true});for(const d of fs.readdirSync(TMP))if(d.start
 if(!CLOUD)process.env.TEMP=process.env.TMP=TMP;
 const EXE=[process.env.BROWSER_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/usr/bin/chromium','/usr/bin/google-chrome'].find(p=>p&&fs.existsSync(p));
 async function openBrowser(prof){const args=['--disk-cache-size=10000000','--no-first-run','--mute-audio'];if(!CLOUD)return puppeteer.launch({executablePath:EXE,headless:true,userDataDir:prof,args});
- const c=(await import('@sparticuz/chromium')).default;return puppeteer.launch({executablePath:await c.executablePath(),headless:'shell',userDataDir:prof,args:[...c.args.filter(a=>!/disable-web-security|allow-running-insecure|^--headless/.test(a)),...args]})}
+ const c=(await import('@sparticuz/chromium')).default;c.setGraphicsMode=false;return puppeteer.launch({executablePath:await c.executablePath(),headless:'shell',userDataDir:prof,args:[...c.args.filter(a=>!/disable-web-security|allow-running-insecure|^--headless/.test(a)),...args]})}
 // A few visits at a time; everyone else waits in line and is told so.
-const ROOM=CLOUD?2:1,line=[];let inside=0;
+const ROOM=1,line=[];let inside=0;
 async function enter(send){if(inside<ROOM){inside++;return}if(line.length>=8)throw Error('The shop is full right now. Try again in a minute.');send({step:'Waiting in line',n:0,of:MAXPAGES});
  await new Promise((ok,no)=>{const w={ok:()=>{clearTimeout(t);ok()}},t=setTimeout(()=>{line.splice(line.indexOf(w),1);no(Error('The shop is full right now. Try again in a minute.'))},75000);line.push(w)})}
 const leave=()=>{const w=line.shift();if(w)w.ok();else inside--};
-const pack=o=>!CLOUD?o:{...o,pages:o.pages.map(p=>({...p,img:'data:image/jpeg;base64,'+fs.readFileSync(path.join(BASE,p.img)).toString('base64')}))};
+const pack=o=>!CLOUD?o:{...o,pages:o.pages.map(p=>({...p,img:p.img.startsWith('data:')?p.img:'data:image/jpeg;base64,'+fs.readFileSync(path.join(BASE,p.img)).toString('base64')}))};
 
 // Only public addresses: never let a pasted link reach this computer or its network.
 const blocked=new net.BlockList();
@@ -89,7 +89,16 @@ const isShop=h=>{const t=h.sections.map(s=>s.text+' '+s.buttons.join(' ')).join(
 
 // A slow page must never hold up the whole visit.
 const limit=(p,ms)=>{let t;return Promise.race([p,new Promise((_,n)=>t=setTimeout(()=>n(Error('too slow')),ms))]).finally(()=>clearTimeout(t))};
-const capture=(...a)=>limit(open1(...a),45000);
+const capture=(browser,url,dir,name,ms=45000)=>browser?limit(open1(browser,url,dir,name),ms):far(url,ms);
+// Live on Vercel, every page is opened by its own machine, so five pages load side by side and busy sites get a whole processor.
+const SELF=process.env.VERCEL_ENV==='production'&&process.env.VERCEL_PROJECT_PRODUCTION_URL;
+// There are eight identical page openers. A link always tries the same one first, so a kept copy is found; if that one is busy, the next takes it.
+const DOORS=8;
+async function far(url,ms){const end=Date.now()+ms,first=crypto.createHash('sha1').update(url).digest()[0];for(let k=0;;k++){const r=await fetch(`https://${SELF}/api/page/${(first+k)%DOORS}?url=${encodeURIComponent(url)}`,{signal:AbortSignal.timeout(Math.max(1000,end-Date.now()))}),o=await r.json().catch(()=>({error:'failed'}));
+ if(o.error==='busy'&&end-Date.now()>12000){await new Promise(ok=>setTimeout(ok,(k+1)%DOORS?60:1500+Math.random()*1000));continue}if(o.error)throw Error(o.error);return o}}
+async function onePage(input){const u=await checkUrl(input);if(inside)throw Error('busy');inside++;let prof,browser;
+ try{prof=fs.mkdtempSync(path.join(TMP,'visit-'));browser=await openBrowser(prof);const p=await capture(browser,u.href,prof,'0',48000);return{...p,img:'data:image/jpeg;base64,'+fs.readFileSync(path.join(prof,'0.jpg')).toString('base64')}}
+ finally{if(browser)await limit(browser.close(),4000).catch(()=>browser.process()?.kill('SIGKILL'));leave();if(prof)fs.rmSync(prof,{recursive:true,force:true,maxRetries:3})}}
 async function open1(browser,url,dir,name){
  const page=await browser.newPage();
  try{await page.setViewport({width:VW,height:800});await page.setRequestInterception(true);
@@ -102,6 +111,7 @@ async function open1(browser,url,dir,name){
   await page.evaluate(async m=>{for(let y=0;y<Math.min(m,document.documentElement.scrollHeight);y+=600){scrollTo(0,y);await new Promise(r=>setTimeout(r,110))}scrollTo(0,0);await new Promise(r=>setTimeout(r,250))},MAXH);
   await page.addStyleTag({content:'*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important;caret-color:transparent!important}html{scroll-behavior:auto!important}'}).catch(()=>{});
   const info=await page.evaluate(inspect,{MAXH,VW});
+  if(info.blocks.length<7&&/couldn.t load|something went wrong|application error|enable javascript|try again later/i.test(info.raw))throw Error('failed');
   if(dir)await page.screenshot({path:path.join(dir,name+'.jpg'),type:'jpeg',quality:72,captureBeyondViewport:true,clip:{x:0,y:0,width:VW,height:info.H}});
   return{...info,url:page.url()}
  }finally{await page.close().catch(()=>{})}}
@@ -113,26 +123,28 @@ async function visit(input,list,send){
  mine.splice(MAXPAGES-1);mine.forEach(m=>m.label=m.kind==='other'?(new URL(m.url).pathname.split('/').filter(Boolean).at(-1)||'Page').replace(/[-_]/g,' ').slice(0,22):LABEL[m.kind]);
  const id=crypto.createHash('sha1').update('v11|'+home.href+'|'+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5){const old=JSON.parse(fs.readFileSync(file,'utf8'));if(!old.failed.length)return send({done:pack(old)})}
- await enter(send);
+ if(!SELF)await enter(send);
  let prof,browser;
  try{prof=fs.mkdtempSync(path.join(TMP,'visit-'));fs.mkdirSync(dir,{recursive:true});send({step:'Opening the homepage',n:0,of:MAXPAGES});
-  browser=await openBrowser(prof);
-  let h;try{h=await capture(browser,home.href,dir,'0').catch(e=>{if(e.message==='blocked')throw e;console.error('retrying:',e.message);return capture(browser,home.href,dir,'0')})}catch(e){throw Error(e.message==='blocked'?'This site blocked our customers at the door. Try another one.':'The homepage did not open. Check the address and try again.')}
+  browser=SELF?null:await openBrowser(prof);const left=()=>SELF?Math.min(55000,125000-(Date.now()-t0)):45000;
+  let h;try{h=await capture(browser,home.href,dir,'0',SELF?55000:45000).catch(e=>{if(e.message==='blocked'||SELF&&Date.now()-t0>40000)throw e;console.error('retrying:',e.message);return capture(browser,home.href,dir,'0',SELF?40000:45000)})}catch(e){throw Error(e.message==='blocked'?'This site blocked our customers at the door. Try another one.':'The homepage did not open. Check the address and try again.')}
   const real=new URL(h.url),shop=isShop(h),c=choose(h.links,real,shop),want=(mine.length?mine:c.picks).slice(0,MAXPAGES-1),got=[],failed=[];
-  let i=0,ok=1;const worker=async()=>{while(i<want.length){if(Date.now()-t0>70000){failed.push(want[i++].kind);continue}const n=i++,w=want[n];send({step:`Opening ${w.label.toLowerCase()}`,n:ok,of:want.length+1});try{const p=await capture(browser,w.url,dir,String(n+1));got[n]={kind:w.kind,label:w.label,link:w.text,img:`/captures/${id}/${n+1}.jpg`,...p};ok++}catch{failed.push(w.kind)}}};
-  await Promise.all([worker(),worker()]);
+  let i=0,ok=1;const worker=async()=>{while(i<want.length){if(Date.now()-t0>70000){failed.push(want[i++].kind);continue}const n=i++,w=want[n];send({step:`Opening ${w.label.toLowerCase()}`,n:ok,of:want.length+1});try{const p=await capture(browser,w.url,dir,String(n+1),left());got[n]={kind:w.kind,label:w.label,link:w.text,img:`/captures/${id}/${n+1}.jpg`,...p};ok++}catch{failed.push(w.kind)}}};
+  await Promise.all(Array.from({length:SELF?4:2},worker));
   const pages=[{kind:'home',label:'Home',img:`/captures/${id}/0.jpg`,...h}];for(const p of got)if(p&&!pages.some(q=>q.url===p.url))pages.push(p);
   pages.forEach(p=>delete p.links);
   const out={host:real.hostname.replace(/^www\./,''),shop,chosen:mine.length>0,pages,found:[...new Set([...c.found,...mine.map(m=>m.kind)])],failed};fs.writeFileSync(file,JSON.stringify(out));console.log(out.host,pages.length+' pages',((Date.now()-t0)/1000).toFixed(1)+'s');send({done:pack(out)});
- }finally{if(browser)await limit(browser.close(),8000).catch(()=>browser.process()?.kill('SIGKILL'));leave();if(prof){if(CLOUD)fs.rmSync(prof,{recursive:true,force:true,maxRetries:3});else setTimeout(()=>fs.rm(prof,{recursive:true,force:true,maxRetries:5,retryDelay:400},()=>{}),600)}}}
+ }finally{if(browser)await limit(browser.close(),8000).catch(()=>browser.process()?.kill('SIGKILL'));if(!SELF)leave();if(prof){if(CLOUD)fs.rmSync(prof,{recursive:true,force:true,maxRetries:3});else setTimeout(()=>fs.rm(prof,{recursive:true,force:true,maxRetries:5,retryDelay:400},()=>{}),600)}}}
 // Reads only the homepage, so people can see and change our page choice first.
-async function scout(input,send){const home=await checkUrl(input);await enter(send);let prof,browser;
- try{prof=fs.mkdtempSync(path.join(TMP,'visit-'));browser=await openBrowser(prof);const h=await capture(browser,home.href,null,'0').catch(()=>{throw Error('We could not read that homepage. You can still paste the pages yourself.')});const shop=isShop(h);send({scout:{home:h.url,shop,picks:choose(h.links,new URL(h.url),shop).picks.slice(0,MAXPAGES-1)}})}
- finally{if(browser)await limit(browser.close(),8000).catch(()=>browser.process()?.kill('SIGKILL'));leave();if(prof){if(CLOUD)fs.rmSync(prof,{recursive:true,force:true,maxRetries:3});else setTimeout(()=>fs.rm(prof,{recursive:true,force:true,maxRetries:5,retryDelay:400},()=>{}),600)}}}
+async function scout(input,send){const home=await checkUrl(input);if(!SELF)await enter(send);let prof,browser;
+ try{prof=fs.mkdtempSync(path.join(TMP,'visit-'));browser=SELF?null:await openBrowser(prof);const h=await capture(browser,home.href,null,'0').catch(()=>{throw Error('We could not read that homepage. You can still paste the pages yourself.')});const shop=isShop(h);send({scout:{home:h.url,shop,picks:choose(h.links,new URL(h.url),shop).picks.slice(0,MAXPAGES-1)}})}
+ finally{if(browser)await limit(browser.close(),8000).catch(()=>browser.process()?.kill('SIGKILL'));if(!SELF)leave();if(prof){if(CLOUD)fs.rmSync(prof,{recursive:true,force:true,maxRetries:3});else setTimeout(()=>fs.rm(prof,{recursive:true,force:true,maxRetries:5,retryDelay:400},()=>{}),600)}}}
 
 process.on('unhandledRejection',e=>console.error('late error:',e&&e.message));
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.jpg':'image/jpeg','.json':'application/json','.css':'text/css'};
 const handle=async(q,r)=>{const u=new URL(q.url,'http://x');
+ if(CLOUD&&u.pathname.startsWith('/api/page/')){let o;try{o=await onePage((u.searchParams.get('url')||'').slice(0,600))}catch(e){console.error('page:',e.message);o={error:/^(blocked|busy)$/.test(e.message)?e.message:'failed'}}
+  r.writeHead(200,{'content-type':'application/json','cache-control':'no-store',...(o.error?{}:{'vercel-cdn-cache-control':'max-age=3600'})});return r.end(JSON.stringify(o))}
  if(u.pathname==='/api/visit'||u.pathname==='/api/scout'){if(q.headers['sec-fetch-site']==='cross-site'){r.writeHead(403);return r.end()}
   r.writeHead(200,{'content-type':'application/x-ndjson','cache-control':'no-store'});const send=o=>r.write(JSON.stringify(o)+'\n');
   const url=(u.searchParams.get('url')||'').trim().slice(0,400),list=u.searchParams.getAll('page').slice(0,8).map(x=>{const i=x.indexOf('|');return[x.slice(0,i),x.slice(i+1).trim().slice(0,400)]}).filter(x=>x[1]);

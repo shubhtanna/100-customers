@@ -4,6 +4,21 @@
   "buildCommand": "",
   "outputDirectory": "public",
   "functions": {
-    "api/*.js": { "maxDuration": 180, "includeFiles": "node_modules/@sparticuz/chromium/bin/**" }
-  }
+    "api/visit.js": {
+      "maxDuration": 150,
+      "memory": 2048,
+      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
+    },
+    "api/scout.js": {
+      "maxDuration": 90,
+      "memory": 2048,
+      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
+    },
+    "api/page/*.js": {
+      "maxDuration": 60,
+      "memory": 2048,
+      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
+    }
+  },
+  "fluid": true
 }
