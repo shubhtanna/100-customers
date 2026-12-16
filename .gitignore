@@ -1,0 +1,9 @@
+node_modules/
+captures/
+tmp/
+.npm-cache/
+.npmrc
+.work/
+.vercel/
+.env*
+*.log

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>100 Customers</title>
+<meta name="claude:search" content="A playful one-page demo site where a shop shutter rolls up and 100 tiny simulated customers storm in and walk on the page's own headline. Visitors can pick customers up and throw them, rewrite a sample startup homepage, send the same 100 people through it, and see a receipt of who signed up and why the rest left. Pink, cobalt and marigold painted-shop look. A landing page simulation game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Hind:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--pink:#ff8db4;--deep:#f2558c;--blue:#1b3fd1;--navy:#12299a;--sun:#ffc21a;--ink:#2b0a2e;--paper:#fffdf8;--sign:"Bowlby One","Arial Black",Impact,sans-serif;--text:Hind,"Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--pink);color:var(--ink);font:500 17px/1.5 var(--text);overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:var(--sign);font-weight:400;line-height:1.04;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:clamp(32px,5.2vw,64px)}
+button{font:600 17px/1.1 var(--text);color:inherit;cursor:pointer}
+:focus-visible{outline:4px solid var(--blue);outline-offset:3px}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.band{padding:clamp(56px,8vw,112px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+.big{display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:10px 28px;border:3px solid var(--ink);border-radius:14px;background:var(--sun);color:var(--ink);font:400 20px/1.1 var(--sign);text-decoration:none;box-shadow:0 7px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+.big:hover{transform:translateY(2px);box-shadow:0 5px 0 var(--ink)}
+.big:active{transform:translateY(7px);box-shadow:0 0 0 var(--ink)}
+.big.alt{background:var(--paper)}
+
+/* shopfront */
+#shop{position:relative;min-height:max(620px,100svh);max-height:1100px;overflow:hidden;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;background:linear-gradient(#ffa3c3,var(--pink) 60%)}
+header{position:relative;z-index:6;background:var(--ink);color:var(--paper)}
+header .in{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px max(5vw,16px);max-width:none}
+header b{font:400 20px/1 var(--sign)}
+nav{display:flex;gap:4px}
+nav a{color:inherit;text-decoration:none;font-weight:600;font-size:16px;padding:10px;min-height:44px}
+nav a:hover{text-decoration:underline;text-underline-offset:5px}
+header::after{content:"";position:absolute;left:0;right:0;top:100%;height:46px;background:radial-gradient(circle at 50% 0,#0000 0) 0 0,repeating-linear-gradient(90deg,var(--sun) 0 44px,var(--paper) 44px 88px);-webkit-mask:linear-gradient(#000 0 0) 0 0/100% 24px no-repeat,radial-gradient(circle 22px at 22px 24px,#000 97%,#0000) 0 0/44px 46px repeat-x;mask:linear-gradient(#000 0 0) 0 0/100% 24px no-repeat,radial-gradient(circle 22px at 22px 24px,#000 97%,#0000) 0 0/44px 46px repeat-x}
+.front{position:relative;flex:1;display:flex;flex-direction:column;justify-content:center;padding:66px max(5vw,16px) 204px}
+.heads{display:grid;max-width:1300px;width:100%;margin:0 auto}
+.heads>*{grid-area:1/1;font:400 clamp(38px,7.5vw,116px)/1.03 var(--sign);letter-spacing:-.015em}
+.heads .w{display:inline-block;white-space:nowrap}
+.heads .l{display:inline-block;will-change:transform}
+#bad{color:var(--navy);align-self:center;display:none}
+.act #bad{display:block}
+.act #good{visibility:hidden}
+.slam #good{visibility:visible}
+.slam #good .l{animation:slam .5s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(var(--i)*13ms)}
+@keyframes slam{from{transform:translateY(-110vh) rotate(20deg)}}
+.under{display:flex;flex-wrap:wrap;align-items:center;gap:20px 28px;max-width:1300px;width:100%;margin:clamp(20px,3vw,36px) auto 0}
+.under{position:relative;z-index:5}.act .under{z-index:1}.slam .under{z-index:5}
+.under p{flex:1 1 320px;max-width:33em;background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:13px 20px 11px;font-size:clamp(17px,1.6vw,21px);font-weight:600;line-height:1.4}
+.under div{display:flex;flex-wrap:wrap;gap:14px}
+.floor{position:absolute;left:0;right:0;bottom:0;height:74px;border-top:5px solid var(--ink);background:conic-gradient(var(--blue) 25%,var(--paper) 0 50%,var(--blue) 0 75%,var(--paper) 0) 0 0/74px 74px}
+.door{position:absolute;right:max(3vw,12px);bottom:74px;width:74px;height:104px;border:5px solid var(--ink);border-bottom:0;border-radius:10px 10px 0 0;background:linear-gradient(90deg,#3c1142,var(--ink))}
+.door::before{content:"Exit";position:absolute;left:50%;bottom:calc(100% + 8px);translate:-50%;padding:3px 12px 1px;background:#e3242b;color:#fff;border-radius:6px;font:400 16px/1.4 var(--sign)}
+.count{position:absolute;left:max(5vw,16px);bottom:14px;z-index:5;background:var(--ink);color:var(--paper);border-radius:10px;padding:9px 16px 7px;font-weight:600;line-height:1.2}
+.count b{font:400 22px/1 var(--sign);color:var(--sun)}
+#shutter{position:absolute;inset:0;z-index:2;display:none;background:linear-gradient(90deg,#0004,#0000 12% 88%,#0004),repeating-linear-gradient(#2d55ea 0 5px,#1b3fd1 5px 21px,#0f2590 21px 26px);place-items:center;padding:60px 16px 200px;text-align:center;color:var(--sun)}
+#shutter::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:#0b1b6b;border-top:4px solid #2d55ea}
+#shutter span{display:block;font:400 clamp(50px,12.6vw,200px)/.9 var(--sign);text-shadow:.035em .035em 0 #e3242b,.07em .07em 0 #0b1b6b}
+#shutter i{display:block;margin-top:34px;font:600 clamp(19px,2.6vw,32px)/1.2 var(--text);color:#fff}
+.act #shutter{display:grid}
+.open #shutter{transform:translateY(-104%);transition:transform 1s cubic-bezier(.6,-.15,.5,1)}
+.knock #shutter{animation:knock .16s linear infinite}
+@keyframes knock{25%{transform:translate(2px,-3px)}75%{transform:translate(-2px,1px)}}
+#crowd1{z-index:4}
+#shop.grab,#shop.grab *{cursor:grabbing}
+
+/* test floor */
+#try{background:var(--sun)}
+.lead{font-size:clamp(17px,1.5vw,20px);max-width:38em;margin-top:16px}
+.presets{display:flex;flex-wrap:wrap;gap:10px;margin:30px 0 18px}
+.presets button,.types button{min-height:46px;padding:8px 18px;border:3px solid var(--ink);border-radius:99px;background:transparent}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.lab{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(290px,1fr);gap:28px;align-items:start}
+.site{position:relative;background:var(--paper);border:4px solid var(--ink);border-radius:16px;overflow:hidden;box-shadow:0 10px 0 var(--ink)}
+.bar{display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--paper);padding:9px 16px;font-weight:600;font-size:15px}
+.page{padding:54px clamp(18px,4vw,52px) 96px}
+.page>*{position:relative;width:fit-content;max-width:calc(100% - 56px);margin-bottom:52px;border-radius:6px}
+.page [contenteditable]{outline:2px dashed #2b0a2e3d;outline-offset:5px;cursor:text}
+.page [contenteditable]:hover{outline-color:var(--ink)}
+.page [contenteditable]:focus{outline:3px solid var(--blue)}
+.page [contenteditable]:empty{min-width:200px;min-height:1.4em}
+.page [contenteditable]:empty::before{content:attr(data-none);color:#7a5f7c;font:500 16px/1.4 var(--text)}
+#fhead{font:400 clamp(27px,3.5vw,46px)/1.08 var(--sign);color:var(--ink)}
+#fsub{font-size:17px;line-height:1.45}
+#fprice{font:700 24px/1.2 var(--text)}
+#fproof{font-weight:600;font-size:16px}
+#fcta{background:var(--deep);color:var(--ink);font:700 19px/1.2 var(--text);padding:15px 26px;border-radius:12px;margin-bottom:0}
+#fcta:empty{background:#eee0ea}
+.lost{position:absolute;z-index:3;width:58px;height:58px;display:grid;place-items:center;right:12px;background:#d81f2a;color:#fff;font:400 18px/1 var(--sign);clip-path:polygon(50% 0,61% 13%,77% 7%,80% 23%,96% 27%,90% 43%,100% 55%,87% 64%,88% 81%,71% 82%,62% 97%,49% 88%,34% 97%,28% 81%,11% 79%,14% 63%,0 52%,11% 41%,5% 25%,22% 22%,26% 6%,41% 13%);transition:scale .15s}
+.lost[hidden]{display:none}
+.lost.hit{scale:1.18}
+.run{background:var(--pink);width:100%;min-height:68px;font-size:22px}
+.note{font-size:15px;line-height:1.4;margin-top:16px}
+.receipt{background:#fff;margin-top:26px;padding:24px 22px 38px;filter:drop-shadow(0 5px 0 #2b0a2e40);clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),95% 100%,90% calc(100% - 12px),85% 100%,80% calc(100% - 12px),75% 100%,70% calc(100% - 12px),65% 100%,60% calc(100% - 12px),55% 100%,50% calc(100% - 12px),45% 100%,40% calc(100% - 12px),35% 100%,30% calc(100% - 12px),25% 100%,20% calc(100% - 12px),15% 100%,10% calc(100% - 12px),5% 100%,0 calc(100% - 12px))}
+.score{display:flex;align-items:baseline;gap:12px}
+.score b{font:400 76px/1 var(--sign)}
+.score span{font-weight:700;font-size:19px;line-height:1.2}
+.was{font-weight:600;min-height:1.5em}
+.receipt ul{list-style:none;margin:12px 0;padding:10px 0;border-block:3px dashed var(--ink)}
+.receipt li{display:flex;justify-content:space-between;gap:12px;font-size:16px;font-variant-numeric:tabular-nums}
+.receipt li:first-child{font-weight:700}
+.fix{font-weight:600;margin-bottom:16px}
+.copy{width:100%;min-height:48px;border:3px solid var(--ink);border-radius:12px;background:#fff}
+.copy:hover{background:var(--pink)}
+
+/* line-up */
+#meet{background:var(--blue);color:#fff}
+#meet :focus-visible{outline-color:var(--sun)}
+.types{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 22px}
+.types button{border-color:#fff;color:#fff}
+.types button[aria-pressed=true]{background:var(--sun);border-color:var(--sun);color:var(--ink)}
+.who{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(270px,1fr);gap:28px;align-items:stretch}
+.stand{position:relative;height:420px;border-radius:16px;background:var(--navy);touch-action:manipulation;cursor:pointer;overflow:hidden}
+.id{background:var(--paper);color:var(--ink);border-radius:16px;padding:26px 24px;display:flex;flex-direction:column;gap:12px}
+.id h3{font:400 34px/1.05 var(--sign)}
+.id dl{margin:4px 0 0;display:grid;gap:10px}
+.id dl div{display:grid;grid-template-columns:8.2em 1fr 2.2em;align-items:center;gap:8px;font-size:16px}
+.id dt,.id dd{margin:0}
+.id dd:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.id .t{height:14px;border-radius:9px;background:#2b0a2e1f;overflow:hidden}
+.id .t i{display:block;height:100%;background:var(--deep);border-radius:9px;transition:width .25s}
+.id q{font-weight:700;font-size:20px;line-height:1.3;margin-top:auto}
+
+/* fight + close */
+#fight{background:var(--paper);overflow:hidden}
+.vs{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(10px,3vw,40px);margin:40px 0 28px}
+.vs>div{border:4px solid var(--ink);border-radius:16px;padding:clamp(16px,3vw,36px);min-height:210px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.vs>div:first-child{background:var(--pink);rotate:-2deg}.vs>div:last-child{background:var(--sun);rotate:2deg}
+.vs p{font:400 clamp(17px,2.4vw,32px)/1.1 var(--sign)}
+.vs strong{font:400 clamp(40px,8vw,104px)/.9 var(--sign)}
+.vs em{font:400 clamp(24px,5vw,66px)/1 var(--sign)}
+footer{position:relative;color:#fff;background:linear-gradient(90deg,#0004,#0000 12% 88%,#0004),repeating-linear-gradient(#2d55ea 0 5px,#1b3fd1 5px 21px,#12299a 21px 26px);text-align:center}
+footer h2{color:var(--sun);text-shadow:.04em .04em 0 #0b1b6b;font-size:clamp(38px,7.6vw,104px)}
+footer p{margin:22px auto 30px;font-size:20px;font-weight:600;max-width:32em;text-shadow:0 1px 3px #0b1b6b}
+footer small{display:block;margin-top:56px;font-size:15px;font-weight:600;text-shadow:0 1px 3px #0b1b6b}
+@media(max-width:860px){.lab,.who{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.count span{display:none}nav a:nth-child(n+2){display:none}.front{padding-bottom:190px}.under .big{font-size:17px;padding-inline:20px}.stand{height:560px}.page>*{max-width:calc(100% - 44px)}.lost{width:50px;height:50px;font-size:15px;right:6px}.vs>div{min-height:170px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<section id="shop">
+  <header><div class="in"><b>100 Customers</b><nav aria-label="Main"><a href="#try">Try it</a><a href="#meet">Meet them</a><a href="#fight">Website Fight</a></nav></div></header>
+  <div class="front">
+    <div class="heads">
+      <div id="bad" aria-hidden="true">Reimagining the future of intelligent commerce.</div>
+      <h1 id="good">100 customers just walked into this website.</h1>
+    </div>
+    <div class="under">
+      <p class="solid">They judge every word. Most walk out. Soon they can walk into yours, and you'll watch exactly where you lose them.</p>
+      <div><a class="big solid" href="#try">Send them to a page</a><button class="big alt solid" id="bell" type="button">Ring the bell</button></div>
+    </div>
+    <div class="door" aria-hidden="true"></div>
+    <div class="floor" aria-hidden="true"></div>
+    <div class="count"><b id="left">100</b> still here<span>. Pick one up and throw them.</span></div>
+    <div id="shutter" aria-hidden="true"><div><span>100<br>Customers</span><i>Opening in a second. They're impatient.</i></div></div>
+    <canvas id="crowd1" aria-hidden="true"></canvas>
+  </div>
+</section>
+
+<section class="band" id="try"><div class="in">
+  <h2>Rewrite this page until they stay.</h2>
+  <p class="lead">Chaiwheel is a made-up startup with a real problem. Click any text on its page, change it, then send in the same 100 people.</p>
+  <div class="presets" id="presets" role="group" aria-label="Start from a version"></div>
+  <div class="lab">
+    <div class="site" id="site">
+      <div class="bar">chaiwheel.example</div>
+      <div class="page" id="page">
+        <div id="fhead" contenteditable="plaintext-only" role="textbox" aria-label="Headline" data-none="No headline" spellcheck="false"></div>
+        <div id="fsub" contenteditable="plaintext-only" role="textbox" aria-label="Description" data-none="No description" spellcheck="false"></div>
+        <div id="fprice" contenteditable="plaintext-only" role="textbox" aria-label="Price" data-none="No price. Click to add one" spellcheck="false"></div>
+        <div id="fproof" contenteditable="plaintext-only" role="textbox" aria-label="Proof" data-none="No proof. Click to add some" spellcheck="false"></div>
+        <div id="fcta" contenteditable="plaintext-only" role="textbox" aria-label="Button text" data-none="No button" spellcheck="false"></div>
+      </div>
+      <canvas id="crowd2" aria-hidden="true"></canvas>
+    </div>
+    <div>
+      <button class="big run" id="go" type="button">Open the doors</button>
+      <div class="receipt" aria-live="polite">
+        <div class="score"><b id="won">0</b><span>of 100<br>signed up</span></div>
+        <p class="was" id="was"></p>
+        <ul id="why"></ul>
+        <p class="fix" id="fix"></p>
+        <button class="copy" id="copy" type="button">Copy result</button>
+      </div>
+      <p class="note">Simulation, not a sales prediction. This demo can't open links yet, so type your own headline, price and button into the page to test them.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="meet"><div class="in">
+  <h2>Meet the people judging you.</h2>
+  <p class="lead">Five types, 100 different people. Everyone has their own patience, budget, trust, knowledge and need, plus a little mood. Tap anyone.</p>
+  <div class="types" id="types" role="group" aria-label="Show one type"></div>
+  <div class="who">
+    <div class="stand" id="stand" tabindex="0" role="application" aria-label="Crowd of 100 customers. Use the arrow keys to move between people."><canvas id="crowd3" aria-hidden="true"></canvas></div>
+    <div class="id" id="id" aria-live="polite"></div>
+  </div>
+</div></section>
+
+<section class="band" id="fight"><div class="in">
+  <h2>Next: two websites enter. One gets the crowd.</h2>
+  <div class="vs"><div><p id="fa"></p><strong id="na"></strong></div><em>vs</em><div><p id="fb"></p><strong id="nb"></strong></div></div>
+  <p class="lead">Website Fight puts you and a rival in front of the same 100 people. These two Chaiwheel pages already had their round. Planned for 23 December.</p>
+</div></section>
+
+<footer class="band"><div class="in">
+  <h2>You're customer 101.</h2>
+  <p>You made it to the bottom of the page. Plenty of the others never got past a headline.</p>
+  <a class="big" href="#try">Now make them stay</a>
+  <small>100 Customers demo. Every result is a simulation, not a sales prediction.</small>
+</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id), calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const INK='#2b0a2e';
+
+/* ---------- the 100 people ---------- */
+// ranges: patience, budget, trust, knowledge, need
+const TYPES=[
+ {n:'Rushed',c:25,r:[[10,42],[35,90],[35,80],[25,75],[40,95]],shirt:'#ff5a36',q:["You have three seconds.","I'm already late.","Just tell me what it is."]},
+ {n:'Price checker',c:20,r:[[35,75],[8,55],[40,80],[25,70],[40,90]],shirt:'#ffc21a',q:["Okay, but how much?","Where's the price?","Is there a cheaper one?"]},
+ {n:'Doubter',c:20,r:[[40,80],[35,85],[4,38],[35,85],[35,85]],shirt:'#23b5a4',q:["Says who?","Has anyone actually used this?","Sounds like a scam."]},
+ {n:'Researcher',c:20,r:[[60,98],[35,90],[35,70],[55,98],[35,85]],shirt:'#f4ecff',q:["I'll read every word.","I have eleven tabs open.","Let me compare first."]},
+ {n:'Ready to buy',c:15,r:[[45,85],[55,98],[50,92],[35,80],[72,99]],shirt:'#ff8db4',q:["Take my money.","Where do I click?","I needed this yesterday."]}];
+const NAMES='Riya,Arjun,Meera,Kabir,Ananya,Dev,Ishaan,Tara,Rohan,Zoya,Nikhil,Priya,Vikram,Sana,Aditya,Neha,Farhan,Kavya,Manav,Diya,Maya,Omar,Lucia,Ken,Amara,Jonas,Mei,Sofia,Tariq,Elena,Samir,Pooja,Harsh,Nisha,Yash,Leela,Imran,Gauri,Varun,Aisha,Chloe,Mateo,Hana,Felix,Noor,Pablo,Ines,Raj,Simran,Kiran'.split(',');
+const r0=rng(101), P=[];
+TYPES.forEach((t,ti)=>{for(let i=0;i<t.c;i++){const v=t.r.map(([a,b])=>Math.round(a+r0()*(b-a)));
+ P.push({ti,patience:v[0],budget:v[1],trust:v[2],know:v[3],need:v[4],q:t.q[r0()*3|0],skin:['#f3c9a2','#d99f6c','#b97a48','#8a5530','#6b3f24'][r0()*5|0],hair:['#1c1014','#3a1d12','#5b2e12','#8f8790'][r0()*r0()*4|0],long:r0()<.45,u:[r0(),r0(),r0(),r0(),r0()],o:r0()})}});
+for(let i=99;i;i--){const j=r0()*(i+1)|0;[P[i],P[j]]=[P[j],P[i]]}
+P.forEach((p,i)=>{p.id=i+1;p.name=NAMES[i%50]+(i<50?'':' '+'KSMBTRDPLN'[i%10]+'.')});
+
+/* ---------- drawing a person, feet at x,y ---------- */
+function man(g,x,y,s,c,t,mood,dir=1,rot=0){
+ g.save();g.translate(x,y);if(rot){g.translate(0,-16*s);g.rotate(rot);g.translate(0,16*s)}g.scale(s*dir,s);
+ g.lineCap='round';g.lineJoin='round';g.strokeStyle=INK;
+ const w=mood=='walk'?Math.sin(t*13)*5:mood=='air'?5:2.4,b=mood=='walk'?Math.abs(Math.cos(t*13))*1.4:0;
+ g.lineWidth=3.6;g.beginPath();g.moveTo(-1.5,-9-b);g.lineTo(-w,0);g.moveTo(1.5,-9-b);g.lineTo(w,0);g.stroke();
+ g.translate(0,-b);
+ if(c.long){g.fillStyle=c.hair;g.beginPath();g.roundRect(-7.6,-32,14,16,6);g.fill()}
+ const up=mood=='air'||mood=='yay';g.lineWidth=3.2;g.beginPath();g.moveTo(-5,-18);g.lineTo(-9.5,up?-27:-11-w*.4);g.moveTo(5,-18);g.lineTo(9.5,up?-27:-11+w*.4);g.stroke();
+ g.lineWidth=1.7;g.fillStyle=TYPES[c.ti].shirt;g.beginPath();g.roundRect(-6.5,-21,13,13.5,4);g.fill();g.stroke();
+ g.fillStyle=c.skin;g.beginPath();g.arc(0,-27,6.8,0,7);g.fill();g.stroke();
+ g.fillStyle=c.hair;g.beginPath();g.arc(0,-27.6,7,Math.PI*.98,Math.PI*2.02);g.quadraticCurveTo(1,-30,-7,-27.6);g.fill();
+ g.fillStyle=INK;g.beginPath();g.arc(1.2,-26.3,1,0,7);g.arc(4.6,-26.3,1,0,7);g.fill();
+ g.lineWidth=1.2;g.beginPath();
+ if(mood=='mad'){g.arc(3,-21.6,2,Math.PI*1.1,Math.PI*1.9);g.moveTo(-.4,-29);g.lineTo(2,-27.9);g.moveTo(6,-29);g.lineTo(4,-27.9)}
+ else if(up)g.arc(3,-23.6,1.7,0,7);else g.arc(3,-24.2,2,.2,2.6);g.stroke();
+ if(c.ti==3){g.beginPath();g.arc(1,-26.3,2.1,0,7);g.moveTo(7,-26.3);g.arc(4.9,-26.3,2.1,0,7);g.stroke()}
+ if(c.ti==0){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(1,-19);g.lineTo(1.4,-12);g.stroke()}
+ if(c.ti==4||c.ti==1){g.fillStyle=c.ti==4?'#1b3fd1':'#fff';g.strokeStyle=INK;g.lineWidth=1.4;g.beginPath();g.roundRect(6.5,-11,7,7.5,1.5);g.fill();g.stroke()}
+ g.restore()}
+function say(g,x,y,txt,W,bg='#fffdf8'){g.font='600 14px Hind,"Segoe UI",sans-serif';const w=g.measureText(txt).width+20,h=27,l=clamp(x-w/2,6,W-w-6),t=Math.max(4,y-h-9);
+ g.fillStyle=bg;g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.roundRect(l,t,w,h,9);g.fill();g.stroke();
+ const tx=clamp(x,l+12,l+w-12);g.beginPath();g.moveTo(tx-5,t+h-1);g.lineTo(tx,t+h+7);g.lineTo(tx+5,t+h-1);g.fill();g.beginPath();g.moveTo(tx-5,t+h);g.lineTo(tx,t+h+7);g.lineTo(tx+5,t+h);g.stroke();
+ g.fillStyle=INK;g.textBaseline='middle';g.fillText(txt,l+10,t+h/2+1.5)}
+function fit(cv){const d=Math.min(2,devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;if(cv.width!=Math.round(W*d)||cv.height!=Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);return[g,W,H]}
+const seen=new Map(),eye=new IntersectionObserver(es=>es.forEach(e=>seen.set(e.target,e.isIntersecting)),{rootMargin:'60px'});
+
+/* ---------- shopfront: people walk on the real letters ---------- */
+const shop=$('shop'),front=document.querySelector('.front'),cv1=$('crowd1');eye.observe(front);
+function split(el){const txt=el.textContent;let i=0;el.setAttribute('aria-label',txt);el.textContent='';
+ txt.split(' ').forEach((w,k,a)=>{const s=document.createElement('span');s.className='w';s.ariaHidden='true';for(const ch of w){const l=document.createElement('span');l.className='l';l.textContent=ch;l.style.setProperty('--i',i++);s.append(l)}el.append(s);if(k<a.length-1)el.append(' ')})}
+split($('bad'));split($('good'));
+let solids=[],floorY=0,FW=0,headEl=$('good');
+const meas=document.createElement('canvas').getContext('2d');
+function survey(){const o=front.getBoundingClientRect();FW=o.width;floorY=o.height-74;solids=[];
+ const cs=getComputedStyle(headEl);meas.font=`${cs.fontSize} ${cs.fontFamily}`;
+ for(const l of headEl.querySelectorAll('.l')){const x=l.offsetLeft,m=meas.measureText(l.textContent),A=m.fontBoundingBoxAscent,D=m.fontBoundingBoxDescent;
+  let e=l,ox=0,oy=0;while(e&&e!=front){ox+=e.offsetLeft;oy+=e.offsetTop;e=e.offsetParent}
+  const base=(l.offsetHeight-A-D)/2+A;solids.push({a:ox,b:ox+l.offsetWidth,y:oy+base-m.actualBoundingBoxAscent+2})}
+ for(const s of document.querySelectorAll('.solid')){const r=s.getBoundingClientRect();solids.push({a:r.left-o.left+4,b:r.right-o.left-4,y:r.top-o.top})}
+ solids.push({a:-200,b:FW+200,y:floorY})}
+const r1=rng(7),A=P.map((c,i)=>({c,x:0,y:0,vx:0,vy:0,dir:r1()<.5?1:-1,sp:38+r1()*46,g:false,t:r1()*9,rot:0,vr:0,out:0,stay:22+r1()*110+c.patience*.5,idle:0,drop:0}));
+let gone=0,held=null,phase='shop',clock=0,talk=[],bellAt=-9,size=1;
+const gossip=["Is this the headline?","Nice letters.","Who put a door there?","I'm just looking.","Do they deliver?","Where's the price?","Is it free?","I like the button.","My boss sent me.","Don't push!"];
+const boo=["...what?","So what do you sell?","Intelligent WHAT?","Is it an app?","I'm leaving.","Nobody talks like this."];
+const chat=(a,txt,d=2)=>{if(talk.length<(FW<600?2:4)&&!talk.some(k=>k.a==a||Math.abs(k.a.x-a.x)<170&&Math.abs(k.a.y-a.y)<46))talk.push({a,txt,end:clock+d})};
+function kick(list,f=1){list.forEach(a=>{a.vy=-(420+Math.random()*560)*f;a.vx=(Math.random()-.5)*260;a.g=false})}
+function place(top){A.forEach((a,i)=>{a.x=FW*(.03+.92*((i*37%100)/100));a.y=top?-Math.random()*500-20:floorY;a.vx=a.vy=0;a.out=0;a.g=false})}
+function step(a,dt){
+ a.t+=dt;if(a.out==2)return;
+ if(held&&held.a==a)return;
+ if(a.g){
+  if(phase=='wait'){a.vx=0;if(Math.random()<dt*1.6){a.vy=-170;a.g=false}return}
+  if(a.out){const dx=FW-Math.max(FW*.03,12)-37;a.dir=dx>a.x?1:-1;a.sp=120;if(a.y>floorY-3&&Math.abs(dx-a.x)<8){a.out=2;gone++;$('left').textContent=100-gone;return}}
+  else if(phase=='shop'&&clock>a.stay){a.out=1;chat(a,a.c.q)}
+  if(a.idle>0){a.idle-=dt;a.vx=0}else{a.vx=a.dir*a.sp;if(!a.out&&Math.random()<dt*.16)a.idle=.6+Math.random()*2.2;if(!a.out&&Math.random()<dt*.07)a.dir*=-1}
+  a.x+=a.vx*dt;if(!a.out){if(a.x<14){a.x=14;a.dir=1}if(a.x>FW-14){a.x=FW-14;a.dir=-1}}
+  if(!solids.some(s=>a.x>=s.a-1&&a.x<=s.b+1&&Math.abs(s.y-a.y)<3)){
+   const n=solids.find(s=>{const e=a.dir>0?s.a:s.b,d=(e-a.x)*a.dir;return d>-4&&d<46&&Math.abs(s.y-a.y)<30&&s.y<floorY});
+   if(n&&!a.out){a.vy=-230}else if(!a.out&&a.y<floorY-8&&Math.random()<.45){a.dir*=-1;a.x+=a.dir*5;return}
+   a.g=false}
+  else if(!a.out){const px=a.x+a.dir*9,up=solids.find(s=>px>=s.a&&px<=s.b&&s.y<a.y-5&&s.y>a.y-62);if(up&&a.idle<=0&&(a.y<floorY-3||Math.random()<.05)){a.vy=-Math.sqrt(2*1500*(a.y-up.y+10));a.g=false}}
+  if(phase=='shop'&&a.y>floorY-3&&!a.out&&Math.random()<dt*.13){a.vy=-Math.sqrt(3000*(floorY*(.35+Math.random()*.5)));a.vx=(Math.random()-.5)*200;a.g=false}
+ }else{
+  const py=a.y;a.vy+=1500*dt;a.x+=a.vx*dt;a.y+=a.vy*dt;a.rot+=a.vr*dt;
+  if(a.x<12||a.x>FW-12){a.x=clamp(a.x,12,FW-12);a.vx*=-.6}
+  if(a.vy>0){let best=null;for(const s of solids)if(a.x>=s.a&&a.x<=s.b&&s.y>=py-.5&&s.y<=a.y&&(!best||s.y<best.y)){if(a.out&&s.y<floorY)continue;best=s}
+   if(best){a.y=best.y;a.g=true;a.vy=0;a.rot=0;a.vr=0;if(a.vx)a.dir=a.vx>0?1:-1;a.vx=0}}
+  if(a.y>floorY){a.y=floorY;a.g=true;a.rot=0;a.vr=0}}
+}
+function paint1(){const[g,W]=fit(cv1);size=W<600?.95:1.18;
+ for(const a of A){if(a.out==2)continue;const m=held&&held.a==a?'air':!a.g?'air':a.out?'walk':phase=='bad'?'mad':a.idle>0||phase=='wait'?'':'walk';man(g,a.x,a.y+1,size,a.c,a.t,m,a.dir,a.rot)}
+ talk=talk.filter(k=>k.end>clock&&k.a.out!=2);for(const k of talk)say(g,k.a.x,k.a.y-36*size,k.txt,W)}
+let last=0;
+function loop(now){const dt=Math.min(.034,(now-last)/1000||0);last=now;
+ if(seen.get(front)!==false){clock+=dt;for(const a of A)step(a,dt);
+  if(Math.random()<dt*(phase=='bad'?7:phase=='wait'?3:1.1)){const a=A[Math.random()*100|0];if(a.out!=2)chat(a,(phase=='bad'?boo:phase=='wait'?['Open up!','Hello?','We can see you.','Any day now.']:gossip.concat(a.c.q,a.c.q))[Math.random()*(phase=='bad'?6:phase=='wait'?4:12)|0],phase=='shop'?2.2:1.1)}
+  paint1()}
+ tick2(now);requestAnimationFrame(loop)}
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+async function show(){
+ survey();
+ if(calm){A.forEach((a,i)=>{const s=solids[i%solids.length];a.x=s.y==floorY?20+r1()*(FW-120):(s.a+s.b)/2;a.y=s.y;a.g=true;a.idle=9});paint1();return}
+ phase='wait';shop.classList.add('act');headEl=$('bad');survey();place();requestAnimationFrame(loop);
+ await wait(1000);shop.classList.add('knock');await wait(750);shop.classList.remove('knock');shop.classList.add('open');
+ await wait(450);phase='bad';kick(A.filter((_,i)=>i%5),1.15);await wait(2900);
+ kick(A,.55);for(const l of $('bad').querySelectorAll('.l')){l.animate([{transform:'none'},{transform:`translate(${(Math.random()-.5)*300}px,${innerHeight}px) rotate(${(Math.random()-.5)*700}deg)`}],{duration:800+Math.random()*500,easing:'cubic-bezier(.5,-.3,.9,.6)',fill:'forwards',delay:Math.random()*160})}
+ solids=solids.filter(s=>s.y==floorY);await wait(760);shop.classList.add('slam');headEl=$('good');await wait(560);survey();kick(A,1.2);phase='shop';clock=0;talk=[];
+ await wait(900);shop.classList.remove('act','open','slam');survey()}
+const at=e=>{const r=front.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+const hit=(x,y)=>{let b=null,d=34;for(const a of A)if(a.out!=2){const k=Math.hypot(a.x-x,a.y-18-y);if(k<d){d=k;b=a}}return b};
+front.addEventListener('touchstart',e=>{const t=e.touches[0];if(!e.target.closest('a,button')&&hit(...at(t)))e.preventDefault()},{passive:false});
+front.addEventListener('pointerdown',e=>{if(calm||e.target.closest('a,button'))return;const[x,y]=at(e),a=hit(x,y);if(!a)return;e.preventDefault();held={a,x,y,t:performance.now(),vx:0,vy:0};a.out=0;a.stay=clock+40;shop.classList.add('grab');talk=talk.filter(k=>k.a!=a);talk.push({a,txt:['Hey!','Put me down!','I was reading that!','Rude.'][Math.random()*4|0],end:clock+1.6})});
+addEventListener('pointermove',e=>{if(!held)return;const[x,y]=at(e),n=performance.now(),d=Math.max(8,n-held.t)/1000;held.vx=held.vx*.5+(x-held.x)/d*.5;held.vy=held.vy*.5+(y-held.y)/d*.5;held.x=x;held.y=y;held.t=n;held.a.x=x;held.a.y=Math.min(floorY,y+18)});
+const drop=()=>{if(!held)return;const a=held.a;a.g=false;a.vx=clamp(held.vx,-900,900);a.vy=clamp(held.vy,-1300,900);a.vr=a.vx/70;held=null;shop.classList.remove('grab')};
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+let ac;
+$('bell').addEventListener('click',()=>{try{ac=ac||new AudioContext();for(const[f,v]of[[1318,.16],[2637,.07],[3951,.03]]){const o=ac.createOscillator(),q=ac.createGain();o.frequency.value=f;q.gain.setValueAtTime(v,ac.currentTime);q.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+1.3);o.connect(q).connect(ac.destination);o.start();o.stop(ac.currentTime+1.4)}}catch{}
+ if(calm)return;const back=A.filter(a=>a.out==2);A.forEach(a=>{a.stay=clock+20+Math.random()*90});back.forEach(a=>{a.out=0;a.x=20+Math.random()*(FW-40);a.y=-20-Math.random()*400;a.g=false;a.vy=0;a.vx=0});A.forEach(a=>a.out=0);gone=0;$('left').textContent=100;kick(A.filter(a=>a.g),.8)});
+
+/* ---------- the simulation: page words in, decisions out ---------- */
+const F=['head','sub','price','proof','cta'];
+const JARGON=/\b(reimagin\w*|future|intelligen\w*|synerg\w*|revolution\w*|seamless\w*|next[- ]gen\w*|solutions?|empower\w*|innovat\w*|platform|ecosystem|holistic|disrupt\w*|leverag\w*|cutting[- ]edge|world[- ]class|transform\w*|paradigm|unlock\w*|elevat\w*|ai[- ]powered|experiences?|redefin\w*|scalable|frictionless|beverages?|optimi[sz]\w*|workflows?)\b/gi;
+const VERB=/^(run|send|sell|get|book|make|track|pay|learn|build|find|order|hire|save|buy|ship|write|fix|hot|fresh|cook|eat|watch|turn|stop|grow|create|plan|share|meet|rent|try)\b/i;
+const words=s=>s.trim()?s.trim().split(/\s+/).length:0;
+function clear(s){const n=words(s);if(!n)return 0;return clamp(54-(s.match(JARGON)||[]).length*17+(/\d/.test(s)?16:0)+(VERB.test(s.trim())?18:0)+(/\b(you|your)\b/i.test(s)?8:0)-Math.max(0,n-11)*4-(n<3?24:0),2,98)}
+function read(d){const n=d.price.replace(/,/g,'').match(/(\$|₹|rs\.?|€|£)?\s*(\d+(?:\.\d+)?)/i),free=/\bfree\b/i.test(d.price);
+ return{head:clear(d.head),sub:d.sub?clamp(clear(d.sub)+Math.max(0,words(d.sub)-11)*3,2,98):35,len:words(d.sub),price:free&&!n?0:n?+n[2]*(/[$€£]/.test(n[1]||'')?85:1):null,
+ proof:!words(d.proof)?0:clamp(30+(/\d/.test(d.proof)?34:0)+(words(d.proof)>3?14:0)-(d.proof.match(JARGON)||[]).length*15),
+ cta:!words(d.cta)?0:/learn more|submit|click|explore|discover|know more|read more/i.test(d.cta)?24:/\b(start|buy|get|try|book|sign|order|join|send|shop|add|call|chat|subscribe|download)\b/i.test(d.cta)?90:52}}
+const WHY={head:["Didn't get the headline",'Say what you sell and who it is for, in under ten words.'],text:['Too much to read','Cut the description to one short sentence.'],noprice:["Couldn't find a price",'Show a price, even a starting price.'],costly:['Too expensive','Offer a smaller plan or a first one free.'],proof:["Didn't trust it",'Add a real number, a real customer or a review.'],nobutton:['No button to press','Add one clear button.'],button:['Unclear button','Say what happens next, such as "Order my first cup".'],meh:["Didn't want it enough",'Lead with the result people get, not the product.']};
+const LINES={head:["What do you sell?","I don't get it.","Huh?"],text:["Too long!","Not reading that.","Is this an essay?"],noprice:["Where's the price?","Must be expensive.","No price? Bye."],costly:["HOW much?","Out of my budget."],proof:["Says who?","Looks fake.","Any reviews?"],nobutton:["Where do I click?","Now what?"],button:["Learn more... of what?","Click for what?"],meh:["Maybe later.","Not for me."]};
+const K={h:.2,s:.08,o:60,m:130,c:.6,b:40};
+function judge(c,m){const T=TYPES[c.ti].n;let p=c.patience,w=c.need;const out=(at,why)=>({at,why});
+ p-=Math.max(0,88-m.head-c.know*.22)*(T=='Rushed'?.62:T=='Researcher'?.5:.72)*K.c;w+=(m.head-50)*K.h;if(p<=0)return out(0,'head');
+ p-=Math.max(0,m.len-7)*(T=='Rushed'?1.5:T=='Researcher'?.4:.95);w+=(m.sub-50)*K.s;if(p<=0)return out(1,'text');
+ if(m.price===null){p-=T=='Price checker'?70:13;w-=T=='Ready to buy'?5:13;if(p<=0)return out(2,'noprice')}
+ else if(m.price>120+c.budget*c.budget*.62)return out(2,'costly');else w+=7;
+ if(c.trust+m.proof*.62<(T=='Doubter'?58:40))return out(3,'proof');
+ if(!m.cta)return out(4,'nobutton');if(m.cta<40&&p+c.need*.3<K.b)return out(4,'button');
+ if(w+p*.28+m.cta*.2+c.o*K.o<K.m)return out(4,'meh');
+ return{at:4,why:null}}
+function test(d){const m=read(d),R=P.map(c=>judge(c,m)),n={};R.forEach(r=>{if(r.why)n[r.why]=(n[r.why]||0)+1});return{R,won:R.filter(r=>!r.why).length,why:Object.entries(n).sort((a,b)=>b[1]-a[1])}}
+
+const SETS={'Vague':{head:'Reimagining the future of workplace beverages.',sub:'An intelligent platform that empowers modern teams to unlock seamless refreshment experiences.',price:'',proof:'Trusted by innovators.',cta:'Learn more'},
+ 'Wall of text':{head:'Chai for your office',sub:'Founded by three friends who could never find a good cup near work, Chaiwheel sources leaves from small estates, blends them every morning, trains every rider personally, plans each route with care, and brings flasks to offices of any size on any weekday, because we believe tea time is the most important meeting of the day.',price:'Contact us for pricing',proof:'Loved by offices',cta:'Get in touch'},
+ 'Clear':{head:'Hot chai at your desk in 12 minutes.',sub:'Order by 3 pm. We bring the flask and the cups.',price:'₹49 a cup. First cup free.',proof:'4,200 cups delivered in Gurugram last month',cta:'Order my first cup'}};
+$('presets').innerHTML=Object.keys(SETS).map((k,i)=>`<button type="button" data-k="${k}" aria-pressed="${!i}">${k}</button>`).join('');
+const get=()=>Object.fromEntries(F.map(f=>[f,$('f'+f).textContent.trim()]));
+const put=d=>F.forEach(f=>$('f'+f).textContent=d[f]);
+const site=$('site'),page=$('page'),cv2=$('crowd2');eye.observe(site);
+const lost=F.map(()=>{const b=document.createElement('div');b.className='lost';b.hidden=true;site.append(b);return b});
+let run=null,prev=null,res=null;
+function pins(){const o=site.getBoundingClientRect();return F.map((f,i)=>{const r=$('f'+f).getBoundingClientRect(),y=r.top-o.top-site.clientTop;lost[i].style.top=y+r.height/2-29+'px';return{a:r.left-o.left,w:r.width,y}})}
+function tally(n){lost.forEach((b,i)=>{const t='-'+n[i];if(n[i]&&b.textContent!=t&&!calm){b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),140)}b.textContent=t;b.hidden=!n[i]})}
+function bill(done=true){const top=res.why[0];$('won').textContent=res.won;
+ $('was').textContent=prev===null||prev===res.won?'':`Last time it was ${prev}.`;
+ $('why').innerHTML=`<li><span>Walked in</span><span>100</span></li>`+res.why.map(([k,n])=>`<li><span>${WHY[k][0]}</span><span>-${n}</span></li>`).join('');
+ $('fix').textContent=top?`Biggest leak: ${WHY[top[0]][0].toLowerCase()}. ${WHY[top[0]][1]}`:'Nobody left. Screenshot this.';
+ pins();tally(F.map((_,i)=>res.R.filter(r=>r.why&&r.at==i).length))}
+function start(){if(run){finish();return}
+ const was=res&&res.won;res=test(get());prev=was;if(calm){bill();return}
+ const S=pins(),W=site.clientWidth,H=site.clientHeight-10;
+ run={t0:performance.now(),end:0,out:[],G:P.map((c,i)=>{const r=res.R[i],seg=[];let t=i*.05+c.o*.25,x=-20,y=S[0].y;
+  for(let k=0;k<=r.at;k++){const s=S[k],nx=s.a+8+c.u[k]*Math.max(10,s.w-16),d=k?.42:.35+Math.abs(nx-x)/520;seg.push({t,e:t+d,x,y,X:nx,Y:s.y,h:k?30:0});t+=d;x=nx;y=s.y;const w=.28+c.patience/210;seg.push({t,e:t+w,x,y,X:x,Y:y});t+=w}
+  const quit=t;if(r.why){seg.push({t,e:t+.5,x,y,X:x,Y:y,m:'mad'});t+=.5;const X=Math.min(W-30,x+50);seg.push({t,e:t+.45,x,y,X,Y:H,h:36});t+=.45;seg.push({t,e:t+(W+40-X)/300,x:X,y:H,X:W+40,Y:H});t+=(W+40-X)/300}
+  else{for(let j=0;j<3;j++){seg.push({t,e:t+.3,x,y,X:x,Y:y,h:26,m:'yay'});t+=.3}}
+  return{c,r,seg,quit,end:t,line:r.why&&LINES[r.why][c.id%LINES[r.why].length]}})};
+ run.end=Math.max(...run.G.map(a=>a.end));$('go').textContent='Skip to the receipt';lost.forEach(b=>b.hidden=true);$('won').textContent='0';$('was').textContent='They are inside.';$('why').innerHTML='<li><span>Walked in</span><span>100</span></li>';$('fix').textContent='Watch where they leave.'}
+function finish(){run=null;fit(cv2);$('go').textContent='Send them in again';bill()}
+function tick2(now){if(!run)return;const t=(now-run.t0)/1000;if(t>run.end){finish();return}
+ const[g,W]=fit(cv2),b=[],n=[0,0,0,0,0];let w=0;
+ for(const a of run.G){if(t>a.quit)a.r.why?n[a.r.at]++:w++;if(t<a.seg[0].t||t>a.end)continue;const s=a.seg.find(s=>t<s.e)||a.seg.at(-1),k=clamp((t-s.t)/(s.e-s.t),0,1),x=s.x+(s.X-s.x)*k,y=s.y+(s.Y-s.y)*k-(s.h||0)*4*k*(1-k);
+  man(g,x,y+1,1.05,a.c,t+a.c.o,s.m||(s.h?'air':s.X!=s.x?'walk':''),s.X<s.x?-1:1);
+  if(a.line&&t>a.quit&&t<a.quit+1&&b.length<(W<500?2:4)&&!b.some(q=>Math.abs(q[0]-x)<150&&Math.abs(q[1]-y)<40))b.push([x,y,a.line])}
+ b.forEach(q=>say(g,q[0],q[1]-37,q[2],W,'#ffd9e6'));tally(n);$('won').textContent=w}
+const pick=k=>document.querySelectorAll('#presets button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==k));
+$('presets').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;if(run)finish();pick(k);put(SETS[k]);start()});
+$('go').addEventListener('click',start);
+page.addEventListener('input',()=>{if(run){run=null;fit(cv2)}pick('');lost.forEach(b=>b.hidden=true);$('go').textContent='Send them in again';$('was').textContent='You changed the page. Send them in.'});
+page.addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();e.target.blur();start()}});
+$('copy').addEventListener('click',async()=>{const t=res.why[0],s=`I sent 100 simulated customers into my page. ${res.won} signed up.`+(t?` Biggest leak: ${WHY[t[0]][0].toLowerCase()}.`:'')+' Can you beat that?';let m='Copied';try{await navigator.clipboard.writeText(s)}catch{m='Copy is blocked here. Screenshot it'}$('copy').textContent=m;setTimeout(()=>$('copy').textContent='Copy result',1800)});
+put(SETS.Vague);res=test(get());bill();
+if(!calm){const once=new IntersectionObserver(e=>{if(e[0].isIntersecting){once.disconnect();if(!run){res=null;start()}}},{threshold:.5});once.observe(site)}
+
+/* ---------- line-up ---------- */
+const stand=$('stand'),cv3=$('crowd3');let only=-1,me=0,spots=[];
+$('types').innerHTML=`<button type="button" data-i="-1" aria-pressed="true">Everyone</button>`+TYPES.map((t,i)=>`<button type="button" data-i="${i}" aria-pressed="false">${t.n} (${t.c})</button>`).join('');
+function card(){const c=P[me];$('id').innerHTML=`<h3>${c.name}</h3><p>Customer ${c.id}. ${TYPES[c.ti].n}.</p><dl>${[['Patience',c.patience],['Budget',c.budget],['Trust',c.trust],['Knowledge',c.know],['Need',c.need]].map(([k,v])=>`<div><dt>${k}</dt><dd class="t"><i style="width:${v}%"></i></dd><dd>${v}</dd></div>`).join('')}</dl><q>${c.q}</q>`}
+function paint3(){const[g,W,H]=fit(cv3),n=W<600?10:20,R=100/n,sx=W/(n+.6),sy=(H-36)/R,s=Math.min(sx/27,sy/47,2);spots=[];
+ P.forEach((c,i)=>{const x=sx*(i%n+.8+((i/n|0)%2?.15:-.15)),y=sy*((i/n|0)+1)+8;spots.push([x,y-18*s]);const on=only<0||c.ti==only;g.globalAlpha=on?1:.16;if(i==me){g.globalAlpha=1;g.fillStyle='#ffc21a';g.beginPath();g.ellipse(x,y+1,17*s,6*s,0,0,7);g.fill()}man(g,x,y-(i==me?4:0),i==me?s*1.22:s,c,c.o*9,i==me?'yay':'')});g.globalAlpha=1}
+const near=e=>{const r=stand.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let b=me,d=1e9;spots.forEach(([a,c],i)=>{if(only>=0&&P[i].ti!=only)return;const k=(a-x)**2+(c-y)**2;if(k<d){d=k;b=i}});if(b!=me){me=b;card();paint3()}};
+stand.addEventListener('pointermove',e=>{if(e.pointerType=='mouse')near(e)});stand.addEventListener('click',near);
+stand.addEventListener('keydown',e=>{const n=stand.clientWidth<600?10:20,d={ArrowRight:1,ArrowLeft:-1,ArrowDown:n,ArrowUp:-n}[e.key];if(!d)return;e.preventDefault();let k=me;do k=(k+d+100)%100;while(only>=0&&P[k].ti!=only&&k!=me&&Math.abs(d)==1);me=k;card();paint3()});
+$('types').addEventListener('click',e=>{const i=e.target.dataset.i;if(i===undefined)return;only=+i;document.querySelectorAll('#types button').forEach(b=>b.setAttribute('aria-pressed',b==e.target));if(only>=0&&P[me].ti!=only)me=P.findIndex(c=>c.ti==only);card();paint3()});
+card();
+
+/* ---------- fight: real results from the same simulation ---------- */
+$('fa').textContent=SETS['Wall of text'].head;$('fb').textContent=SETS.Clear.head;$('na').textContent=test(SETS['Wall of text']).won;$('nb').textContent=test(SETS.Clear).won;
+
+const sized=new ResizeObserver(()=>{survey();A.forEach(a=>{a.x=clamp(a.x,12,FW-12);if(a.g)a.g=false});if(calm)paint1();if(!run)pins();paint3()});
+let booted=false;const boot=()=>{if(booted)return;booted=true;show();sized.observe(front);sized.observe(stand);sized.observe(site)};
+if(document.fonts&&document.fonts.load)Promise.race([Promise.all([document.fonts.load('40px "Bowlby One"'),document.fonts.load('600 14px Hind')]),new Promise(r=>setTimeout(r,1500))]).then(boot,boot);else boot();
+}
+</script>
+</body>
+</html>

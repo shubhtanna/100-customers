@@ -1,0 +1,18 @@
+{
+  "name": "100-customers",
+  "version": "1.0.0",
+  "description": "100 simulated customers walk through your website in 3D and tell you why they leave.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "@sparticuz/chromium": "^148.0.0",
+    "puppeteer-core": "^24.43.1"
+  },
+  "private": true,
+  "engines": {
+    "node": "24.x"
+  }
+}
