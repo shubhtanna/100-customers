@@ -1,7 +1,9 @@
 // Finds what a website really says. Every fact is an exact piece of the page, with the place it came from.
 // Rule: if it cannot be quoted word for word, it is not a fact.
 export const norm=t=>t.toLowerCase().replace(/[“”"]/g,'"').replace(/[‘’]/g,"'").replace(/\s+/g,' ').trim();
-const sentences=t=>{const o=[];for(const x of t.split(/(?<=[.!?…]['"”’)]?)\s+(?=["“‘'(]?[\p{Lu}\d₹$])/u)){if(o.length&&/\b(?:rs|mr|mrs|ms|dr|no|vs|e\.g|i\.e|inc|ltd|st|prof|approx)\.$/i.test(o.at(-1)))o[o.length-1]+=' '+x;else o.push(x)}return o};
+// Split after . ! ? when a new sentence starts. Written without look-behind because older Safari cannot read it.
+const splitS=t=>{const o=[],re=/[.!?…]['"”’)]?\s+(?=["“‘'(]?[\p{Lu}\d₹$])/gu;let a=0,m;while(m=re.exec(t)){o.push(t.slice(a,m.index)+m[0].trimEnd());a=m.index+m[0].length}o.push(t.slice(a));return o};
+const sentences=t=>{const o=[];for(const x of splitS(t)){if(o.length&&/\b(?:rs|mr|mrs|ms|dr|no|vs|e\.g|i\.e|inc|ltd|st|prof|approx)\.$/i.test(o.at(-1)))o[o.length-1]+=' '+x;else o.push(x)}return o};
 // One sentence around the match, cut only between words.
 export function quote(t,i=0,max=120){let p=0,s=t;for(const x of sentences(t)){const k=t.indexOf(x,p);if(k<0)break;if(i>=k&&i<k+x.length){s=x;i-=k;break}p=k+x.length}
  if(s.length<=max)return s;if(i<max-30){const e=s.lastIndexOf(' ',max-3);return s.slice(0,e>40?e:max-3)+'...'}const b=s.indexOf(' ',Math.max(0,i-24))+1,e=s.lastIndexOf(' ',b+max-6);return'...'+s.slice(b,e>b+30?e:b+max-6)+'...'}

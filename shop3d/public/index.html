@@ -17,7 +17,7 @@ button,input,select{font:600 16px/1.2 var(--text);color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:4px solid var(--blue);outline-offset:2px}
 [hidden]{display:none!important}
-#world{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#world,#flat{position:fixed;top:0;left:0;width:100%;height:100%;display:block;touch-action:none}#flat{pointer-events:none}
 .btn{min-height:46px;padding:10px 18px;border:3px solid var(--ink);border-radius:12px;background:var(--paper);box-shadow:0 4px 0 var(--ink)}
 .btn:hover{background:var(--sun)}
 .btn:active{transform:translateY(4px);box-shadow:none}
@@ -177,7 +177,6 @@ fieldset{flex-basis:100%;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#enter *,#shut0{animation:none!important}#shut0{display:none}}
 @media(max-width:720px){#report{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:56vh;border-radius:16px;padding:18px}.won b{font-size:64px}#top{left:10px;right:10px;top:10px;gap:6px}#floors button,.plate{min-height:44px;padding:8px 11px 6px;font-size:15px}#controls{left:10px;bottom:10px;gap:8px}.done #controls{display:none}.btn{padding-inline:13px}#bubbles div{font-size:14px}}
 </style>
-<script type="importmap">{"imports":{"three":"/lib/three.js"}}</script>
 </head>
 <body>
 <canvas id="world" aria-label="3D view of the website with customers walking on it"></canvas>
@@ -273,19 +272,28 @@ fieldset{flex-basis:100%;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap
 </div>
 <section id="answers" aria-label="All answers" hidden></section>
 
+<script>
+// Small gaps in older browsers
+(function(){function at(n){n=Math.trunc(n)||0;return this[n<0?this.length+n:n]}[Array,String].forEach(function(C){if(!C.prototype.at)Object.defineProperty(C.prototype,'at',{value:at,writable:true,configurable:true})});
+var X=window.CanvasRenderingContext2D;if(X&&!X.prototype.roundRect)X.prototype.roundRect=function(x,y,w,h,r){r=Math.min(+(r&&r.length?r[0]:r)||0,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath()}})();
+</script>
 <script type="module">
-import * as THREE from 'three';
+import * as THREE from '/lib/three.js';
 import {OrbitControls} from '/lib/OrbitControls.js';
+import {SoftRenderer} from '/soft.js';
 import {landing} from '/landing.js';
 import {theatre} from '/theatre.js';
 import {people,simulate,interview,changed,headline,JOB,TYPES,QS,REASON,ADVICE,SOURCES,rng} from '/sim.js';
 const $=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z),P=people(),lerp=(a,b,k)=>a+(b-a)*k,ease=k=>k*k*(3-2*k),small=()=>innerWidth<720;
 
-let renderer;try{renderer=new THREE.WebGLRenderer({canvas:$('world'),antialias:true})}catch{document.querySelectorAll('.status').forEach(e=>{e.textContent='This browser cannot show 3D. Try Chrome or Edge on a computer.';e.className='status bad'});throw 0}
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+// Use the graphics card when the browser allows it. If it does not, or it stops half way, draw the same scenes without it.
+let renderer=null;const FORCE=/[?&]graphics=simple/.test(location.search);
+function simple(){if(renderer?.soft)return;const c=document.createElement('canvas');c.id='flat';c.setAttribute('aria-hidden','true');$('world').after(c);renderer=new SoftRenderer(c);renderer.setSize(innerWidth,innerHeight,false);document.documentElement.dataset.graphics='simple'}
+if(!FORCE)for(const antialias of[true,false])if(!renderer)try{renderer=new THREE.WebGLRenderer({canvas:$('world'),antialias})}catch{renderer=null}
+if(!renderer)simple();else{renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));let lost=0;$('world').addEventListener('webglcontextlost',()=>{clearTimeout(lost);lost=setTimeout(simple,1200)});$('world').addEventListener('webglcontextrestored',()=>clearTimeout(lost))}
 const scene=new THREE.Scene();scene.background=new THREE.Color('#ff9cbd');scene.fog=new THREE.Fog('#ff9cbd',60,150);
-const camera=new THREE.PerspectiveCamera(42,1,.3,900),orbit=new OrbitControls(camera,renderer.domElement);
+const camera=new THREE.PerspectiveCamera(42,1,.3,900),orbit=new OrbitControls(camera,$('world'));
 orbit.enableDamping=true;orbit.dampingFactor=.08;orbit.minPolarAngle=.02;orbit.maxPolarAngle=Math.PI-.06;orbit.minDistance=2.5;orbit.maxDistance=190;orbit.zoomToCursor=true;orbit.zoomSpeed=1.1;orbit.rotateSpeed=.85;orbit.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN};
 scene.add(new THREE.HemisphereLight('#fff6ee','#c65a92',2.1));const sun=new THREE.DirectionalLight('#fff',2.2);sun.position.set(-20,40,25);scene.add(sun);
 function fit(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<.8?58:42;camera.updateProjectionMatrix()}fit();addEventListener('resize',fit);
@@ -335,7 +343,7 @@ function roof(kind,cur){const g=new THREE.Group(),add=(geo,c,x=0,y=0,z=0,rz=0)=>
  else{for(let i=0;i<3;i++)add(B(2,2.6,.1),['#fffdf8','#ffe3ec','#d9f3ff'][i],(i-1)*.5,1.4,-i*.2,(i-1)*.15)}
  g.userData.spin=spin;return g}
 async function build(site){
- const root=new THREE.Group(),pages=[],picks=[],roofs=[],tw=small()?640:1024,n=site.pages.length,R0=n>1?23:13,imgs=await Promise.all(site.pages.map(p=>loadImg(p.img))),cur=/₹|\bRs\b/.test(site.pages.map(p=>p.sections.map(s=>s.text).join()).join())?'₹':'$';
+ const root=new THREE.Group(),pages=[],picks=[],roofs=[],tw=small()||renderer.soft?640:1024,n=site.pages.length,R0=n>1?23:13,imgs=await Promise.all(site.pages.map(p=>loadImg(p.img))),cur=/₹|\bRs\b/.test(site.pages.map(p=>p.sections.map(s=>s.text).join()).join())?'₹':'$';
  site.pages.forEach((pg,i)=>{const th=ANG[i],co=Math.cos(th),si=Math.sin(th),g=new THREE.Group(),S=[],edge=EDGE[pg.kind]||EDGE.other;g.rotation.y=th;root.add(g);let z=R0;
   const at=(x,y,lz)=>V3(x*co+lz*si,y,-x*si+lz*co);
   pg.sections.forEach((s,k)=>{const d=s.h/U,y=-k*STEP,tall=tw*s.h/1280,tex=paint(tw,Math.max(8,Math.round(tall)),(x,w,h)=>x.drawImage(imgs[i],0,s.y,1280,s.h,0,0,w,h)),side=lam(edge),m=new THREE.Mesh(new THREE.BoxGeometry(W,1.5,d),[side,side,new THREE.MeshBasicMaterial({map:tex}),lam(INK),side,side]);
@@ -431,7 +439,7 @@ function draw(now,dt){
   hud(t);if(t>=shop.end&&!shown){shown=true;report()}
  }else if(land){land.update(now,dt,where(),busy,explore);tell()}
  flush();held(dt);aim(T,dt,now);{const c=scene.children.find(o=>o.isInstancedMesh&&o.count==150);if(c)c.visible=!shop||camera.position.y>-14}if(explore||(show&&show.isOn()?roam:shop))orbit.update(dt);else camera.lookAt(orbit.target);bubbles(T);renderer.render(scene,camera)}
-function loop(ms){if(!shop&&(!explore&&covered()||busy&&ms-last<110)){requestAnimationFrame(loop);return}const dt=Math.min(.05,(ms-last)/1000);last=ms;draw(ms/1000,dt);requestAnimationFrame(loop)}
+function loop(ms){if(renderer.soft&&ms-last<28){requestAnimationFrame(loop);return}if(!shop&&(!explore&&covered()||busy&&ms-last<110)){requestAnimationFrame(loop);return}const dt=Math.min(.05,(ms-last)/1000);last=ms;draw(ms/1000,dt);requestAnimationFrame(loop)}
 
 /* ---------- HUD, cards, report ---------- */
 function hud(t){let yes=0,out=0,lat=0;const here=shop.pages.map(()=>0);shop.runs.forEach((r,i)=>{if(t>r.quitAt)r.signed?yes++:r.out=='later'?lat++:out++;else if(t>r.q[0].t){here[state[i].pg||0]++}});
@@ -506,8 +514,8 @@ $('speed').onclick=()=>{rate=rate==1?3:rate==3?.4:1;$('speed').textContent=rate=
 $('end').onclick=()=>{T=shop.end;setAuto(true)};
 $('follow').onclick=()=>{const on=state.map((s,i)=>i).filter(i=>state[i].on&&shop.runs[i].quitAt>T+2);if(!on.length)return person(P[Math.random()*100|0]);auto=false;$('cam').setAttribute('aria-pressed',false);look.copy(orbit.target);chase=on[Math.random()*on.length|0];const c=P[chase];person(c,shop.runs[chase].own.filter(f=>f.t<=T).at(-1))};
 const ray=new THREE.Raycaster(),pt=new THREE.Vector2();let down=null;
-renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
-renderer.domElement.addEventListener('pointerup',e=>{if(!shop||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;pt.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(pt,camera);if(e.button)return;
+$('world').addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+$('world').addEventListener('pointerup',e=>{if(!shop||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;pt.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(pt,camera);if(e.button)return;
  if(show.isOn()){part.body.boundingSphere=part.head.boundingSphere=null;const h=ray.intersectObjects([part.body,part.head],false)[0];if(h){const c=P[h.instanceId];let i=queue.indexOf(c);if(i<0){queue.splice(turn+1,0,c);i=turn+1}speak(i)}return}for(const m of[shop.cloth,shop.pole,part.body,part.head])m.boundingSphere=null;
  const h=ray.intersectObjects([shop.cloth,shop.pole,part.body,part.head,...shop.picks],false).find(h=>h.object.visible);if(!h)return;if(h.object==shop.cloth||h.object==shop.pole){const f=shop.flags[h.instanceId];person(f.c,f)}else if(h.object==part.body||h.object==part.head)person(P[h.instanceId],shop.runs[h.instanceId].own.filter(f=>f.t<=T).at(-1));else flyTo(h.object.userData.pg,h.object.userData.si)});
 
@@ -554,7 +562,7 @@ $('find').onclick=async()=>{const u=$('url').value.trim();if(!u){$('url').focus(
  try{const t=await(await fetch('/api/scout?url='+encodeURIComponent(u))).text(),m=JSON.parse(t.trim().split('\n').at(-1));if(m.error)throw Error(m.error);[0,1,2,3].forEach(i=>{const p=m.scout.picks[i];$('p'+i).value=p?p.url:'';if(p)$('k'+i).value=p.kind});msg(m.scout.picks.length?`Found ${m.scout.picks.length}. Change any you like, then open the shop.`:'We found no clear links. Paste the pages yourself.')}catch(e){msg(e.message,true)}finally{busy=false;lock(false);$('find').disabled=false}};
 $('again').onclick=()=>{scene.remove(shop.root);shop.root.traverse(o=>{if(o.geometry)o.geometry.dispose();for(const m of[].concat(o.material||[])){m.map?.dispose();m.dispose()}});shop=null;land.show(true);orbit.enabled=false;scene.fog.near=60;scene.fog.far=150;fly=null;document.body.classList.remove('app','done');shut();$('hud').hidden=true;$('enter').hidden=false;scrollTo(0,0);$('url').select()};
 const q=new URLSearchParams(location.search);if(q.get('url')){$('url').value=q.get('url');open(q.get('url'))}
-if(location.hash=='#debug')window.dbg={cam:()=>{const s=new THREE.Spherical().setFromVector3(camera.position.clone().sub(orbit.target));return{r:+s.radius.toFixed(2),phi:+s.phi.toFixed(2),theta:+s.theta.toFixed(2),t:orbit.target.toArray().map(x=>+x.toFixed(1)),auto,roam,explore}},land:()=>land,draw:n=>{let t=performance.now()/1000;for(let i=0;i<n;i++)draw(t+=.033,.033)},to(t){T=t;reset();for(let i=0;i<90;i++)draw(performance.now()/1000,.033);T=t},info:()=>({T,end:shop?.end,calls:renderer.info.render.calls,tri:renderer.info.render.triangles,signed:shop?.res.signed,later:shop?.res.later,flags:shop?.flags.length}),cost(){const a=performance.now();for(let i=0;i<30;i++)draw(performance.now()/1000,.016);renderer.getContext().finish();return(performance.now()-a)/30}};
+if(location.hash=='#debug')window.dbg={gfx:()=>renderer.soft?{ms:+renderer.ms.toFixed(1),size:renderer.W+'x'+renderer.H}:'webgl',cam:()=>{const s=new THREE.Spherical().setFromVector3(camera.position.clone().sub(orbit.target));return{r:+s.radius.toFixed(2),phi:+s.phi.toFixed(2),theta:+s.theta.toFixed(2),t:orbit.target.toArray().map(x=>+x.toFixed(1)),auto,roam,explore}},land:()=>land,draw:n=>{let t=performance.now()/1000;for(let i=0;i<n;i++)draw(t+=.033,.033)},to(t){T=t;reset();for(let i=0;i<90;i++)draw(performance.now()/1000,.033);T=t},info:()=>({T,end:shop?.end,calls:(renderer.info||{render:{}}).render.calls,tri:(renderer.info||{render:{}}).render.triangles,signed:shop?.res.signed,later:shop?.res.later,flags:shop?.flags.length}),cost(){const a=performance.now();for(let i=0;i<30;i++)draw(performance.now()/1000,.016);renderer.getContext().finish();return(performance.now()-a)/30}};
 requestAnimationFrame(loop);
 </script>
 </body>
