@@ -3,7 +3,7 @@ const http=require('http'),https=require('https'),zlib=require('zlib'),fs=requir
 const puppeteer=require('puppeteer-core');
 // On Vercel only /tmp can be written, and another machine may answer the next request, so pictures travel inside the answer.
 const CLOUD=!!process.env.VERCEL,BASE=CLOUD?'/tmp/shop3d':__dirname;
-const PORT=+process.env.PORT||8200,PUB=path.join(__dirname,'public'),CAP=path.join(BASE,'captures'),TMP=path.join(BASE,'tmp'),MAXPAGES=5,MAXH=5600,VW=1280;
+const PORT=+process.env.PORT||8200,HOME=module.path,PUB=HOME+path.sep+'public',CAP=path.join(BASE,'captures'),TMP=path.join(BASE,'tmp'),MAXPAGES=5,MAXH=5600,VW=1280;
 // Browser scratch files stay beside the app, so they use this drive and not C:. Leftovers are cleared on start.
 fs.mkdirSync(TMP,{recursive:true});for(const d of fs.readdirSync(TMP))if(d.startsWith('visit-'))try{fs.rmSync(path.join(TMP,d),{recursive:true,force:true})}catch{}
 if(!CLOUD)process.env.TEMP=process.env.TMP=TMP;
@@ -173,7 +173,7 @@ async function open1(browser,url,dir,name){
  }finally{await page.close().catch(()=>{})}}
 
 // The address is built at run time on purpose: Vercel rewrites files it sees being imported, and these must stay as they are.
-const PACKS_AT=require('url').pathToFileURL([__dirname,'public','packs','index.js'].join('/')).href,packs=()=>import(PACKS_AT);
+const packs=(dir='packs')=>import(require('url').pathToFileURL(PUB+'/'+dir+'/index.js').href);
 const shut=async(browser,prof)=>{if(browser?.connected)await limit(browser.close(),8000).catch(()=>browser.process()?.kill('SIGKILL'));if(prof){if(CLOUD)fs.rmSync(prof,{recursive:true,force:true,maxRetries:3});else setTimeout(()=>fs.rm(prof,{recursive:true,force:true,maxRetries:5,retryDelay:400},()=>{}),600)}};
 // The homepage's code, read without a browser. Empty when the site needs a browser to show anything.
 async function peek(home){try{const g=await grab(home.href,7000);if(g.status!==200)return null;const links=linksOf(g.html,g.url);return{url:new URL(g.url),html:g.html,title:titleOf(g.html),links}}catch{return null}}
