@@ -7,17 +7,17 @@
     "api/visit.js": {
       "maxDuration": 150,
       "memory": 2048,
-      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
+      "includeFiles": "{node_modules/@sparticuz/chromium/bin,public/packs}/**"
     },
     "api/scout.js": {
       "maxDuration": 90,
       "memory": 2048,
-      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
+      "includeFiles": "{node_modules/@sparticuz/chromium/bin,public/packs}/**"
     },
     "api/page/*.js": {
       "maxDuration": 60,
       "memory": 2048,
-      "includeFiles": "node_modules/@sparticuz/chromium/bin/**"
+      "includeFiles": "{node_modules/@sparticuz/chromium/bin,public/packs}/**"
     }
   },
   "fluid": true

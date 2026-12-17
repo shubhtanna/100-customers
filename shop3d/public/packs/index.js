@@ -27,5 +27,13 @@ export function detect(site){const h=site.pages[0],T=p=>(p.blocks||[]).map(b=>b.
  const dealer=isShop&&new Set((head.match(/\b(?:coupons?|deals?|price (?:alerts?|track\w*|comparison|drops?|history)|compare prices|cashback)\b/gi)||[]).map(x=>x.toLowerCase().replace(/s$/,''))).size>1;// a deals site lists every kind of product, so it is a general shop
  const[a,b]=other&&other.terms>5&&other.s>24&&other.s>(lead?lead.s:0)*1.8?[other,lead]:score,back=isShop?'shop':'general',sure=a?a.s/(a.s+(b?b.s:0)+5):0;
  // one passing word must never decide it
- if(dealer||!a||a.terms<3||a.s<11||sure<.4)return{id:back,confidence:+(a?1-sure:.5).toFixed(2),second:a&&a.s>5?a.id:null,shop:isShop,score};
+ if(dealer||!a||a.terms<3||a.s<11||sure<.4)return{id:back,dealer,confidence:+(a?1-sure:.5).toFixed(2),second:a&&a.s>5?a.id:null,shop:isShop,score};
  return{id:a.id,confidence:+sure.toFixed(2),second:b&&b.s>a.s*.4&&b.terms>2?b.id:null,shop:isShop,score}}
+/* ---------- is this a D2C store: a brand that sells its own products? ---------- */
+const MARKET=/(^|\.)(amazon|flipkart|myntra|meesho|ajio|snapdeal|jiomart|tatacliq|shopsy|indiamart|ebay|etsy|alibaba|aliexpress|temu|walmart|target|bigbasket|blinkit|zeptonow|zepto|swiggy|zomato|dmart|croma|reliancedigital|nykaa|nykaafashion|firstcry|pepperfry|1mg|pharmeasy|netmeds|olx|quikr|shein|wayfair|bestbuy|costco)\.[a-z.]+$/i;
+export function d2c(site){const d=detect(site),looks=d.id=='general'||d.id=='shop'?'':PACKS[d.id].n;
+ if(MARKET.test(site.host))return{ok:false,why:'market',looks,id:d.id};
+ if(d.dealer)return{ok:false,why:'deals',looks:'',id:d.id};
+ // a clear product brand counts even when its cart is hard to spot
+ const text=(site.pages[0].blocks||[]).map(b=>b.t).join(' '),sells=/(?:₹|\$|€|£|\brs\.?)\s?\d|\b(?:buy|shop|cart|bag|shipping)\b/i.test(text);
+ return PACKS[d.id].shop&&(d.shop||d.id!='shop'&&sells)?{ok:true,id:d.id}:{ok:false,why:'other',looks:PACKS[d.id].shop?'':looks,id:d.id}}

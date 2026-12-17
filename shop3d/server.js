@@ -1,5 +1,5 @@
 // Opens a public website in the installed browser and returns its pages cut into sections.
-const http=require('http'),fs=require('fs'),path=require('path'),dns=require('dns').promises,net=require('net'),crypto=require('crypto');
+const http=require('http'),https=require('https'),zlib=require('zlib'),fs=require('fs'),path=require('path'),DNS=require('dns'),dns=DNS.promises,net=require('net'),crypto=require('crypto');
 const puppeteer=require('puppeteer-core');
 // On Vercel only /tmp can be written, and another machine may answer the next request, so pictures travel inside the answer.
 const CLOUD=!!process.env.VERCEL,BASE=CLOUD?'/tmp/shop3d':__dirname;
@@ -8,7 +8,7 @@ const PORT=+process.env.PORT||8200,PUB=path.join(__dirname,'public'),CAP=path.jo
 fs.mkdirSync(TMP,{recursive:true});for(const d of fs.readdirSync(TMP))if(d.startsWith('visit-'))try{fs.rmSync(path.join(TMP,d),{recursive:true,force:true})}catch{}
 if(!CLOUD)process.env.TEMP=process.env.TMP=TMP;
 const EXE=[process.env.BROWSER_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/usr/bin/chromium','/usr/bin/google-chrome'].find(p=>p&&fs.existsSync(p));
-async function openBrowser(prof){const args=['--disk-cache-size=10000000','--no-first-run','--mute-audio'];if(!CLOUD)return puppeteer.launch({executablePath:EXE,headless:true,userDataDir:prof,args});
+async function openBrowser(prof){const args=['--disk-cache-size=120000000','--no-first-run','--mute-audio','--disable-gpu','--disable-features=IsolateOrigins,site-per-process,Translate,OptimizationHints,MediaRouter','--disable-site-isolation-trials','--disable-extensions','--disable-component-update'];if(!CLOUD)return puppeteer.launch({executablePath:EXE,headless:true,userDataDir:prof,args});
  const c=(await import('@sparticuz/chromium')).default;c.setGraphicsMode=false;return puppeteer.launch({executablePath:await c.executablePath(),headless:'shell',userDataDir:prof,args:[...c.args.filter(a=>!/disable-web-security|allow-running-insecure|^--headless/.test(a)),...args]})}
 // A few visits at a time; everyone else waits in line and is told so.
 const ROOM=1,line=[];let inside=0;
@@ -26,6 +26,18 @@ function isPublic(host){host=host.replace(/^\[|\]$/g,'');if(!hosts.has(host))hos
 async function checkUrl(s){let u;try{u=new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s)?s:'https://'+s)}catch{throw Error('That does not look like a website address.')}
  if(!/^https?:$/.test(u.protocol)||u.username||u.password||(u.port&&!['80','443'].includes(u.port)))throw Error('Use a normal public website address.');
  if(!await isPublic(u.hostname))throw Error('That website could not be found on the public internet.');u.hash='';return u}
+// Reads a page's code without a browser, which takes under a second. Every address is checked again at the moment we connect, redirects included.
+const UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/150.0.0.0 Safari/537.36';
+const safeLookup=(host,o,cb)=>DNS.lookup(host,{...o,all:true},(e,l)=>{if(e)return cb(e);if(!l.length||l.some(a=>blocked.check(a.address,a.family===6?'ipv6':'ipv4')))return cb(Error('private address'));o.all?cb(null,l):cb(null,l[0].address,l[0].family)});
+const ask=(u,ms,type)=>new Promise((ok,no)=>{const q=(u.protocol==='https:'?https:http).get(u,{lookup:safeLookup,timeout:ms,headers:{'user-agent':UA,accept:type||'text/html,application/xhtml+xml','accept-language':'en-IN,en;q=0.9','accept-encoding':'gzip, deflate, br'}},ok);q.on('error',no);q.on('timeout',()=>q.destroy(Error('too slow')))});
+async function grab(input,ms=6000,type){return limit((async()=>{let u=await checkUrl(input);for(let hop=0;hop<5;hop++){const r=await ask(u,ms,type);if(r.statusCode>=300&&r.statusCode<400&&r.headers.location){r.resume();u=await checkUrl(new URL(r.headers.location,u).href);continue}
+  const z=({gzip:zlib.createGunzip,br:zlib.createBrotliDecompress,deflate:zlib.createInflate})[r.headers['content-encoding']],b=z?r.pipe(z()):r,bits=[];let size=0;r.on('error',()=>b.destroy());
+  try{for await(const x of b){bits.push(x);if((size+=x.length)>5e6)break}}finally{r.destroy()}
+  return{url:u.href,status:r.statusCode,html:Buffer.concat(bits).toString('utf8')}}throw Error('too many redirects')})(),ms+1500)}
+const PRICE=/(?:₹|\$|€|£|\brs\.?)\s?\d/i;
+const words=h=>h.replace(/<(script|style|svg|noscript)\b[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&#39;|&rsquo;|&#8217;/g,"'").replace(/&nbsp;|&#160;/g,' ').replace(/\s+/g,' ').trim();
+const titleOf=h=>words((h.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1]||'');
+function linksOf(h,base){const L=[];h=h.replace(/<script\b[\s\S]*?<\/script>/gi,' ');for(const m of h.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)){const a=(m[1].match(/\bhref\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i)||[]),href=a[2]??a[3]??a[4];if(!href)continue;try{const u=new URL(href.replace(/&amp;/g,'&').trim(),base);if(/^https?:$/.test(u.protocol)){u.hash='';const inner=words(m[2].slice(0,3000));L.push([(inner||words((m[1].match(/aria-label\s*=\s*"([^"]*)"/i)||[])[1]||'')).slice(0,60),u.href,PRICE.test(inner)?1:0])}}catch{}if(L.length>1500)break}return L}
 
 // Runs inside the page.
 function inspect({MAXH,VW}){
@@ -60,7 +72,7 @@ function inspect({MAXH,VW}){
   for(const n of e.childNodes){if(n.nodeType==3&&flat(n.textContent)){const g=document.createRange();g.selectNodeContents(n);emit(n.textContent,g.getBoundingClientRect(),e)}else if(n.nodeType==1)read(n,d+1)}})(document.body,0);
  for(const b of blocks)if(b.k=='btn'&&b.s>=0&&b.z!='foot'&&b.t.length<46)S[b.s].btn.push(b.t);
  for(const e of document.querySelectorAll('img,video,canvas,svg,picture')){if(!vis(e))continue;const r=e.getBoundingClientRect(),s=S[at(r.top+r.height/2)];if(s&&r.width>70&&r.height>50)s.img+=Math.min(1,r.width*r.height/(VW*s.h))}
- const links=[];for(const a of document.querySelectorAll('a[href]')){try{const u=new URL(a.href);if(/^https?:$/.test(u.protocol)){u.hash='';links.push([flat(a.innerText||a.getAttribute('aria-label')||'').slice(0,60),u.href])}}catch{}}
+ const links=[];for(const a of document.querySelectorAll('a[href]')){try{const u=new URL(a.href);if(/^https?:$/.test(u.protocol)){u.hash='';const t=flat(a.innerText||a.getAttribute('aria-label')||'');links.push([t.slice(0,60),u.href,/(?:₹|\$|€|£|\brs\.?)\s?\d/i.test(t)?1:0])}}catch{}}
  const meta=n=>flat(document.querySelector(`meta[name="${n}"],meta[property="${n}"]`)?.content||'').slice(0,300),brand=meta('og:site_name');
  const main=i=>blocks.filter(b=>b.s==i&&b.z=='main');
  return{H,lang:(document.documentElement.lang||'').toLowerCase(),title:flat(document.title).slice(0,160),desc:meta('description')||meta('og:description'),brand,links,blocks,video:document.querySelectorAll('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length,
@@ -69,23 +81,47 @@ function inspect({MAXH,VW}){
   sections:S.map((s,i)=>{const m=main(i),text=m.map(b=>b.t).join(' | '),good=b=>b.t.length>3&&!location.hostname.replace(/[^a-z0-9]/g,'').includes(b.t.toLowerCase().replace(/[^a-z0-9]/g,'')||'~')&&/[a-z\u0900-\u097f]{3}/i.test(b.t)&&!/^[₹$€£\d\s.,%+-]+$/.test(b.t),h=(!i&&m.filter(b=>b.k=='h1'&&good(b)&&b.t.split(' ').length>1).sort((a,b)=>b.f-a.f)[0])||m.filter(b=>(b.k=='h1'||b.k=='head')&&good(b)).sort((a,b)=>b.f-a.f||a.y-b.y)[0]||m.filter(b=>b.k=='text'&&good(b)&&b.f>=20&&b.t.length<160).sort((a,b)=>b.f-a.f||a.y-b.y)[0];
    return{y:s.y,h:s.h,head:h?h.t.slice(0,200):'',words:text?text.replace(/ \| /g,' ').split(' ').length:0,text:text.slice(0,6000),buttons:[...new Set(s.btn)].slice(0,14),img:Math.min(1,s.img)}})}}
 
-// Which five pages to open. Order comes from research on what buyers look for first (see RESEARCH.md).
-const LABEL={home:'Home',product:'Product',collection:'Shop',pricing:'Pricing',proof:'Customers',about:'About',returns:'Delivery and returns',signup:'Get started',other:'Page'};
-const RE={pricing:/\b(pricing|price|prices|plans?|fees?|tariffs?|charges)\b/i,product:/\b(products?|features?|how it works|solutions?|platform|services?|courses?|programmes?|programs?|menu|tour|overview)\b/i,proof:/\b(customers?|reviews?|testimonials?|case stud\w+|success stor\w+|stories|clients|portfolio|our work|placements?|outcomes?|alumni|results)\b/i,about:/\b(about|our story|who we are|team|company|mission|founders?)\b/i,returns:/\b(shipping|delivery|returns?|refunds?|exchanges?|warranty)\b/i,signup:/\b(get started|sign ?up|register|book|demo|free trial|start|contact|apply|admissions?|quote|enrol+)\b/i,collection:/\b(shop|collections?|category|categories|store|bestsellers?|new arrivals?|all products)\b/i};
-const SLOTS={shop:['product','collection','returns','proof','about'],other:['product','pricing','proof','signup','about']};
+// Which five pages to open: home, a list of products, one product, about, and returns or terms.
+const LABEL={home:'Home',collection:'Product list',product:'Product',about:'About us',returns:'Returns',proof:'Reviews',help:'Help',pricing:'Pricing',signup:'Get started',other:'Page'};
+const SLOTS=['collection','product','about','returns'];
+// The other kinds are only looked for to know what the site links to.
+const RE={pricing:/\b(pricing|price|prices|plans?|fees?|tariffs?|charges)\b/i,proof:/\b(customers?|reviews?|testimonials?|case stud\w+|success stor\w+|stories|clients|portfolio|our work|results)\b/i,about:/\b(about|our story|who we are|brand story|our journey|company|mission|founders?)\b/i,returns:/\b(shipping|delivery|returns?|refunds?|exchanges?|cancellations?|warranty|terms|conditions)\b/i,signup:/\b(get started|sign ?up|register|book|demo|contact|apply|quote)\b/i,collection:/\b(shop|shop all|collections?|category|categories|store|bestsellers?|best sellers?|new arrivals?|new in|all products|products|catalog(ue)?)\b/i,help:/\b(faqs?|help|help cent(?:er|re)|contact( us)?|support)\b/i};
 const apex=h=>{const p=h.replace(/^www\./,'').split('.');return p.slice(p.length>2&&p.at(-1).length==2&&/^(co|com|org|net|ac|gov|edu|gen|firm)$/.test(p.at(-2))?-3:-2).join('.')};
 const tidyPath=p=>p.replace(/\/(index\.\w+)?$/,'');
-function guess(u){const p=u.pathname.replace(/[-_/]/g,' ');if(tidyPath(u.pathname)==='')return'home';if(/\/(products?|p|item|dp)\/[^/]+/i.test(u.pathname)&&!/\/products?\/(all|features?)/i.test(u.pathname))return'product';for(const k of['pricing','returns','proof','signup','about','collection','product'])if(RE[k].test(p))return k;return'other'}
-function choose(links,home,shop){const seen=new Map();
- for(const[t,h]of links){let u;try{u=new URL(h)}catch{continue}const p=tidyPath(u.pathname);if(apex(u.hostname)!==apex(home.hostname)||(u.hostname!==home.hostname&&/^(app|login|accounts?|dashboard|status|docs?|help|support|blog|careers?|jobs)\./i.test(u.hostname))||p===tidyPath(home.pathname)||/log-?in|sign-?in|logout|\/(cart|checkout|account|blog|news|press|careers?|jobs|legal|privacy|terms|cookies?)\b|\.(pdf|zip|png|jpe?g|svg)$/i.test(p)||/^(log ?in|sign ?in)$/i.test(t)||u.search.length>60)continue;
-  const key=u.hostname+p,o=seen.get(key)||{url:u.origin+u.pathname+u.search,p,host:u.hostname,text:'',texts:[],n:0};o.texts.push(t);if(t.length>o.text.length&&t.length<46)o.text=t;o.n++;seen.set(key,o)}
+const ITEM=/\/(products?|p|item|items|dp|buy)\/(?!all\/?$|features?\/?$)[^/]+(\/[^/]+)?$/i,LISTING=/\/(collections?|category|categories|product-category|c|shop)\/[^/]+(\/[^/]+)?$/i;
+const NOT=/log-?in|sign-?in|sign-?up|logout|\/(cart|checkout|account|blogs?|news|press|media|careers?|jobs|privacy|cookies?|wishlist|search|compare|track\w*)\b|privacy|cookie|track-?(your-?)?order|store-?(locator|finder)|find-?(a-?)?store|franchise|wholesale|\.(pdf|zip|png|jpe?g|svg|webp|xml)$/i;
+function choose(links,home){const seen=new Map();
+ for(const[t,h,cost]of links){let u;try{u=new URL(h)}catch{continue}const p=tidyPath(decodeURI2(u.pathname));if(apex(u.hostname)!==apex(home.hostname)||(u.hostname!==home.hostname&&/^(app|login|accounts?|dashboard|status|docs?|help|support|blog|careers?|jobs|returns?|track)\./i.test(u.hostname))||p===tidyPath(home.pathname)||p===''||NOT.test(p)||/^(log ?in|sign ?in)$/i.test(t)||u.search.length>60)continue;
+  const key=u.hostname+p,o=seen.get(key)||{url:u.origin+u.pathname+(/variant|utm|ref|pos|_/.test(u.search)?'':u.search),p,host:u.hostname,text:'',texts:[],n:0,cost:0};o.texts.push(t);o.cost|=cost;if(t.length>o.text.length&&t.length<46)o.text=t;o.n++;seen.set(key,o)}
  const all=[...seen.values()],rank={};
- for(const k in RE)rank[k]=all.map(o=>{const words=o.p.replace(/[-_/]/g,' '),last=words.trim().split(' ').slice(-3).join(' ');const all=new RegExp(RE[k].source,'gi'),fit=t=>{t=t.trim();const m=t.match(all);return m?.6+3.6*Math.min(1,m.join(' ').length/t.length):0},end=o.p.split('/').at(-1).replace(/[-_]/g,' ').replace(/\.\w+$/,'');let s=Math.max(...o.texts.map(fit))+fit(end)*1.4;if(k==='proof'&&/support|service|care/i.test(end+o.text))s-=3;const item=/\/(products?|p|item|dp)\/[^/]+$/i.test(o.p);
-   if(/gift.?card|e.?gift|sample/i.test(o.p+o.text))return[0,o];if(k==='product'&&shop)s=item?6+Math.min(2,o.n):0;else if(k==='product'&&/\b(products?|features?|how it works|courses?|services?)\b/i.test(o.text+' '+last))s+=1.5;if(k==='collection'&&!shop)s=0;if(k!=='product'&&shop&&item)s=0;if(k==='signup'&&/contact/i.test(o.p+o.text))s-=1;if(!s)return[0,o];
-   return[s-o.p.split('/').length*.7-o.text.split(' ').length*.12-(o.host!==home.hostname?.8:0),o]}).filter(x=>x[0]>0).sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
- const used=new Set(),picks=[];for(const k of SLOTS[shop?'shop':'other']){const o=rank[k].find(o=>!used.has(o.url));if(o){used.add(o.url);picks.push({kind:k,label:LABEL[k],url:o.url,text:o.text})}}
- return{picks,found:Object.keys(RE).filter(k=>rank[k].length)}}
+ const score={product:o=>ITEM.test(o.p)&&!/gift.?card|e.?gift|sample|warranty|insurance|wrap/i.test(o.p+o.text)?6+Math.min(2,o.n)+o.cost+(/\bcombo|bundle|pack of/i.test(o.p+o.text)?-.5:0):o.cost&&!LISTING.test(o.p)&&o.p.length>14&&!/polic|offer|sale|deal/i.test(o.p)?2:0};
+ for(const k in RE)score[k]=o=>{const list=new RegExp(RE[k].source,'gi'),fit=t=>{t=t.trim();const m=t.match(list);return m?.6+3.6*Math.min(1,m.join(' ').length/t.length):0},end=o.p.split('/').at(-1).replace(/[-_]/g,' ').replace(/\.\w+$/,'');if(ITEM.test(o.p)||/gift.?card|sitemap/i.test(o.p))return 0;let s=Math.max(...o.texts.map(fit))+fit(end)*1.4;
+  if(k=='collection'){if(/polic|about|term|return|shipping|contact|\/pages\/[^/]*stores?\b|our-?stores?/i.test(o.p)||/stores near|our stores?|visit (us|our)/i.test(o.text))return 0;if(LISTING.test(o.p))s=Math.max(s,2.6)+1.2;if(/\/(collections\/all|shop-all|all-products|products)$/i.test(o.p))s+=2}
+  if(k!='collection'&&LISTING.test(o.p))return 0;
+  if(k=='returns'){if(!s)return 0;const w=o.p+' '+o.text;s=/return|refund|exchange/i.test(w)?s+5:/shipping|delivery/i.test(w)?s+2:/warranty/i.test(w)?s:s*.5+.6}
+  if(k=='proof'&&/support|service|care/i.test(end+o.text))s-=3;if(k=='help'&&/faq/i.test(o.p+o.text))s+=1;if(k=='about'&&/\babout( us)?$|our story$/i.test(end))s+=1.5;
+  if(s<=0)return 0;return s-o.p.split('/').length*.4-o.text.split(' ').length*.12-(o.host!==home.hostname?.8:0)};
+ for(const k in score)rank[k]=all.map(o=>[score[k](o),o]).filter(x=>x[0]>0).sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
+ return{rank,found:Object.keys(rank).filter(k=>rank[k].length&&k!='help')}}
+const decodeURI2=p=>{try{return decodeURI(p)}catch{return p}};
+// A returns page is called by what it really covers.
+const named=(k,o)=>k!='returns'?LABEL[k]:/return|refund|exchange|cancel/i.test(o.url+' '+(o.text||''))?'Returns':/shipping|delivery/i.test(o.url)?'Shipping':/warranty/i.test(o.url)?'Warranty':'Terms';
+const TRY={collection:['/collections/all','/shop','/products','/collections','/store','/all-products'],about:['/pages/about-us','/pages/about','/about-us','/about','/pages/our-story','/our-story'],returns:['/policies/refund-policy','/pages/return-policy','/pages/returns','/pages/refund-policy','/return-policy','/returns','/refund-policy','/pages/return-and-exchange','/policies/shipping-policy','/pages/shipping-policy','/shipping-policy','/policies/terms-of-service','/pages/terms-and-conditions','/terms-and-conditions','/terms']};
+// Not linked anywhere we looked? Try the usual addresses. A page counts only if it really is its own page.
+async function knock(home,kind,homeTitle){const L=TRY[kind];for(let i=0;i<L.length;i+=4){const got=await Promise.all(L.slice(i,i+4).map(async p=>{try{const g=await grab(home.origin+p,4500),q=tidyPath(new URL(g.url).pathname),t=titleOf(g.html);return g.status===200&&q&&q!==tidyPath(home.pathname)&&!NOT.test(q)&&t&&t!==homeTitle&&!/404|not found|error/i.test(t)&&words(g.html).length>250?{url:g.url,text:'',html:g.html}:null}catch{return null}}));const hit=got.find(Boolean);if(hit)return hit}return null}
+async function shelf(home){try{const g=await grab(home.origin+'/products.json?limit=3',4500,'application/json'),p=JSON.parse(g.html).products.find(p=>!/gift.?card/i.test(p.handle));return p?{url:home.origin+'/products/'+encodeURIComponent(p.handle),text:''}:null}catch{return null}}
+// Fills the four slots next to the homepage. Later steps only run for what is still missing.
+async function five(links,home,homeTitle,have={}){const c=choose(links,home),slot={...have},used=new Set(Object.values(slot).map(o=>o.url));const put=(k,o)=>{if(o&&!slot[k]&&!used.has(o.url)){slot[k]=o;used.add(o.url)}};
+ for(const k of SLOTS)put(k,c.rank[k].find(o=>!used.has(o.url)));
+ await Promise.all(['collection','about','returns'].filter(k=>!slot[k]).map(async k=>put(k,await knock(home,k,homeTitle))));
+ if(!slot.product&&slot.collection){try{const g=slot.collection.html?slot.collection:await grab(slot.collection.url,5000);put('product',choose(linksOf(g.html,g.url),home).rank.product.find(o=>!used.has(o.url)))}catch{}}
+ if(!slot.product)put('product',await shelf(home));
+ return{slot,used,rank:c.rank,found:[...new Set([...c.found,...Object.keys(slot)])]}}
+// The next best page when one of the five does not exist.
+const NEXT={collection:['product','proof','help'],product:['collection','proof','help'],about:['proof','help','product','collection'],returns:['help','proof','product','collection']};
+const standIn=(k,rank,used)=>{for(const q of NEXT[k]){const o=(rank[q]||[]).find(o=>!used.has(o.url));if(o){used.add(o.url);return{...o,kind:q=='help'?'other':q,label:q=='product'?'Another product':q=='collection'?'Another list':q=='help'?/faq/i.test(o.p+o.text)?'FAQ':/contact/i.test(o.p+o.text)?'Contact':'Help':LABEL[q]}}}return null};
 const isShop=h=>{const t=h.sections.map(s=>s.text+' '+s.buttons.join(' ')).join(' ')+' '+h.links.map(l=>l.join(' ')).join(' ').slice(0,20000);return /\/cart\b|add to (cart|bag)|\/collections\//i.test(t)&&(t.match(/add to (cart|bag)|\/collections?\/|\/products\/[\w-]+|shop (now|all|men|women)|free shipping|\/cart\b/gi)||[]).length>5};
+const soldHere=h=>/cdn\.shopify\.com|woocommerce|\/cart\b|bigcommerce|magento/i.test(h)&&(h.match(/\/collections?\/|\/products?\/|add.to.(cart|bag)|product-category/gi)||[]).length>8;
 
 // A slow page must never hold up the whole visit.
 const limit=(p,ms)=>{let t;return Promise.race([p,new Promise((_,n)=>t=setTimeout(()=>n(Error('too slow')),ms))]).finally(()=>clearTimeout(t))};
@@ -99,16 +135,28 @@ async function far(url,ms){const end=Date.now()+ms,first=crypto.createHash('sha1
 async function onePage(input){const u=await checkUrl(input);if(inside)throw Error('busy');inside++;let prof,browser;
  try{prof=fs.mkdtempSync(path.join(TMP,'visit-'));browser=await openBrowser(prof);const p=await capture(browser,u.href,prof,'0',48000);return{...p,img:'data:image/jpeg;base64,'+fs.readFileSync(path.join(prof,'0.jpg')).toString('base64')}}
  finally{if(browser)await limit(browser.close(),4000).catch(()=>browser.process()?.kill('SIGKILL'));leave();if(prof)fs.rmSync(prof,{recursive:true,force:true,maxRetries:3})}}
+// Trackers, ads, chat bubbles and pop-ups: shoppers do not need them, and they never stop loading.
+const TRACK=/(^|\.)(google-analytics|googletagmanager|googleadservices|googlesyndication|doubleclick|google|hotjar|clarity|bing|facebook|snapchat|sc-static|tiktok|pinterest|linkedin|licdn|twitter|ads-twitter|criteo|taboola|outbrain|trackier|branch|appsflyer|adjust|mixpanel|amplitude|segment|intercom|intercomcdn|haptikapi|haptik|gokwik|bikayi|easyinsights|auditzy|webengage|moengage|clevertap|smartech|netcoresmartech|shopifysvc|klaviyo|omnisend|privy|attn|tawk|zendesk|zdassets|freshchat|freshworks|gorgias|crisp|drift|driftt|tidio|onesignal|pushowl|pushengage|izooto|wisepops|optimonk|sentry|sentry-cdn|newrelic|nr-data|bugsnag|datadoghq|fullstory|mouseflow|luckyorange|visualwebsiteoptimizer|optimizely|quantserve|scorecardresearch|razorpay)\.(com|io|net|ms|app|me|to|co|chat|in|ai|co\.in)$/i;
+// Pay buttons, visitor tracking and the like, served from the shop's own address.
+const EXTRA=/\/(wpm@|web-pixels|shopifycloud\/(web-pixels|shop-js|portable-wallets|perf-kit|checkout-web|consent|trekkie|storefront-forms|privacy-banner|shopify_pay))|trekkie|shop_events_listener|preview-bar|\/sandbox\/|\/monorail|\/(gtm|gtag|fbevents|pixel)\.js|boomerang|consent-tracking/i;
 async function open1(browser,url,dir,name){
- const page=await browser.newPage();
- try{await page.setViewport({width:VW,height:800});await page.setRequestInterception(true);
-  page.on('request',async q=>{try{const u=new URL(q.url());if(q.resourceType()==='media'||/google-analytics|googletagmanager|doubleclick|hotjar|clarity\.ms|facebook\.net|intercom|segment\.(io|com)/.test(u.hostname))return await q.abort();if(u.protocol==='data:'||u.protocol==='blob:')return await q.continue();if(!/^(https?|wss?):$/.test(u.protocol)||!await isPublic(u.hostname))return await q.abort();await q.continue()}catch{q.abort().catch(()=>{})}});
+ // every page gets its own window: a tab in the background does not draw, so its lazy pictures would never load
+ const page=await browser.newPage({type:'window'}).catch(()=>browser.newPage()),own=apex(new URL(url).hostname);
+ try{await page.setViewport({width:VW,height:800});await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);await page.setRequestInterception(true);await page.setCacheEnabled(true);const top=page.mainFrame();
+  page.on('request',async q=>{try{const u=new URL(q.url());if(/^(media|ping|eventsource|prefetch|manifest|cspviolationreport)$/.test(q.resourceType())||q.resourceType()==='document'&&q.frame()!==top||EXTRA.test(u.pathname)||TRACK.test(u.hostname)&&apex(u.hostname)!==own)return await q.abort();if(u.protocol==='data:'||u.protocol==='blob:')return await q.continue();if(!/^(https?|wss?):$/.test(u.protocol)||!await isPublic(u.hostname))return await q.abort();await q.continue()}catch{q.abort().catch(()=>{})}});
   page.on('dialog',d=>d.dismiss().catch(()=>{}));
-  const r=await page.goto(url,{waitUntil:'domcontentloaded',timeout:25000});
-  await page.waitForNetworkIdle({idleTime:700,timeout:7000}).catch(()=>{});
+  const r=await page.goto(url,{waitUntil:[],timeout:25000});await page.waitForFunction(()=>document.readyState!=='loading'&&document.body,{timeout:20000,polling:100});
   const title=await page.title();
   if(!r||r.status()>=400||/just a moment|access denied|attention required|are you a robot|captcha/i.test(title))throw Error('blocked');
-  await page.evaluate(async m=>{for(let y=0;y<Math.min(m,document.documentElement.scrollHeight);y+=600){scrollTo(0,y);await new Promise(r=>setTimeout(r,110))}scrollTo(0,0);await new Promise(r=>setTimeout(r,250))},MAXH);
+  // Wait for the words to stop changing, walk down the page so pictures load, then wait for the pictures we will show. Each wait has an end.
+  await page.evaluate(async m=>{const nap=t=>new Promise(r=>setTimeout(r,t)),now=()=>performance.now();let t=now(),a=-1,same=0;while(now()-t<3200&&same<2){const b=(document.body.innerText||'').length;same=b>500&&Math.abs(b-a)<60?same+1:0;a=b;await nap(180)}
+   const deep=()=>Math.min(m,document.documentElement.scrollHeight),grey=()=>[...document.querySelectorAll('[class*=skeleton i],[class*=shimmer i],[class*=placeholder i]')].filter(e=>{const r=e.getBoundingClientRect();return r.width>80&&r.height>60&&r.top+scrollY<m&&!e.querySelector('img')&&!(e.innerText||'').trim()&&getComputedStyle(e).visibility!='hidden'&&+getComputedStyle(e).opacity>.1}).length;
+   const walk=async t=>{for(let y=0;y<deep();y+=640){scrollTo(0,y);await nap(t)}};t=now();let tall=deep();await walk(70);const grew=()=>{const d=deep(),g=d>tall*1.15;tall=d;return g};
+   // product grids often fill only after we pass them, so walk again while grey boxes are left
+   for(let k=0;k<4&&now()-t<6500&&(grew()||grey()>2);k++){await nap(350);await walk(90)}
+   const todo=()=>[...document.images].filter(i=>{const r=i.getBoundingClientRect(),y=r.top+scrollY;return r.width>60&&r.height>40&&y<m&&r.right>0&&r.left<innerWidth&&(!i.complete||!i.naturalWidth||i.dataset.src&&!i.currentSrc.includes(i.dataset.src.split(/[?{]/)[0].slice(-20)))});t=now();while(now()-t<3000&&todo().length>1)await nap(120);
+   // pictures still waiting for a script get their address directly
+   for(const i of todo())if(i.dataset.src&&/^(https?:)?\//.test(i.dataset.src))i.src=i.dataset.src.replace('{width}','720');if(todo().length)await nap(400);scrollTo(0,0);await nap(160)},MAXH);
   await page.addStyleTag({content:'*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important;caret-color:transparent!important}html{scroll-behavior:auto!important}'}).catch(()=>{});
   const info=await page.evaluate(inspect,{MAXH,VW});
   if(info.blocks.length<7&&/couldn.t load|something went wrong|application error|enable javascript|try again later/i.test(info.raw))throw Error('failed');
@@ -116,29 +164,51 @@ async function open1(browser,url,dir,name){
   return{...info,url:page.url()}
  }finally{await page.close().catch(()=>{})}}
 
-// list: pages the person chose themselves as [kind, url]; empty means we pick
-async function visit(input,list,send){
- const home=await checkUrl(input),mine=[];
- for(const[k,x]of list){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(u.href!==home.href&&!mine.some(m=>m.url===u.href))mine.push({kind:LABEL[k]&&k!=='home'?k:guess(u)==='home'?'other':guess(u),url:u.href,text:''})}
- mine.splice(MAXPAGES-1);mine.forEach(m=>m.label=m.kind==='other'?(new URL(m.url).pathname.split('/').filter(Boolean).at(-1)||'Page').replace(/[-_]/g,' ').slice(0,22):LABEL[m.kind]);
- const id=crypto.createHash('sha1').update('v11|'+home.href+'|'+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
+const packs=()=>import('./public/packs/index.js');
+const shut=async(browser,prof)=>{if(browser)await limit(browser.close(),8000).catch(()=>browser.process()?.kill('SIGKILL'));if(prof){if(CLOUD)fs.rmSync(prof,{recursive:true,force:true,maxRetries:3});else setTimeout(()=>fs.rm(prof,{recursive:true,force:true,maxRetries:5,retryDelay:400},()=>{}),600)}};
+// The homepage's code, read without a browser. Empty when the site needs a browser to show anything.
+async function peek(home){try{const g=await grab(home.href,7000);if(g.status!==200)return null;const links=linksOf(g.html,g.url);return{url:new URL(g.url),html:g.html,title:titleOf(g.html),links}}catch{return null}}
+// list: pages the person chose themselves as [kind, url]. We find the ones they left out.
+async function visit(input,list,sure,send){
+ const home=await checkUrl(input),mine={};
+ for(const[k,x]of list){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(SLOTS.includes(k)&&u.href!==home.href&&!Object.values(mine).some(m=>m.url===u.href))mine[k]={url:u.href,text:'',own:1}}
+ const id=crypto.createHash('sha1').update('v18|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5){const old=JSON.parse(fs.readFileSync(file,'utf8'));if(!old.failed.length)return send({done:pack(old)})}
  if(!SELF)await enter(send);
- let prof,browser;
- try{prof=fs.mkdtempSync(path.join(TMP,'visit-'));fs.mkdirSync(dir,{recursive:true});send({step:'Opening the homepage',n:0,of:MAXPAGES});
-  browser=SELF?null:await openBrowser(prof);const left=()=>SELF?Math.min(55000,125000-(Date.now()-t0)):45000;
-  let h;try{h=await capture(browser,home.href,dir,'0',SELF?55000:45000).catch(e=>{if(e.message==='blocked'||SELF&&Date.now()-t0>40000)throw e;console.error('retrying:',e.message);return capture(browser,home.href,dir,'0',SELF?40000:45000)})}catch(e){throw Error(e.message==='blocked'?'This site blocked our customers at the door. Try another one.':'The homepage did not open. Check the address and try again.')}
-  const real=new URL(h.url),shop=isShop(h),c=choose(h.links,real,shop),want=(mine.length?mine:c.picks).slice(0,MAXPAGES-1),got=[],failed=[];
-  let i=0,ok=1;const worker=async()=>{while(i<want.length){if(Date.now()-t0>70000){failed.push(want[i++].kind);continue}const n=i++,w=want[n];send({step:`Opening ${w.label.toLowerCase()}`,n:ok,of:want.length+1});try{const p=await capture(browser,w.url,dir,String(n+1),left());got[n]={kind:w.kind,label:w.label,link:w.text,img:`/captures/${id}/${n+1}.jpg`,...p};ok++}catch{failed.push(w.kind)}}};
-  await Promise.all(Array.from({length:SELF?4:2},worker));
-  const pages=[{kind:'home',label:'Home',img:`/captures/${id}/0.jpg`,...h}];for(const p of got)if(p&&!pages.some(q=>q.url===p.url))pages.push(p);
-  pages.forEach(p=>delete p.links);
-  const out={host:real.hostname.replace(/^www\./,''),shop,chosen:mine.length>0,pages,found:[...new Set([...c.found,...mine.map(m=>m.kind)])],failed};fs.writeFileSync(file,JSON.stringify(out));console.log(out.host,pages.length+' pages',((Date.now()-t0)/1000).toFixed(1)+'s');send({done:pack(out)});
- }finally{if(browser)await limit(browser.close(),8000).catch(()=>browser.process()?.kill('SIGKILL'));if(!SELF)leave();if(prof){if(CLOUD)fs.rmSync(prof,{recursive:true,force:true,maxRetries:3});else setTimeout(()=>fs.rm(prof,{recursive:true,force:true,maxRetries:5,retryDelay:400},()=>{}),600)}}}
+ let prof,browser,stop=false;const spent=()=>Date.now()-t0;
+ try{prof=fs.mkdtempSync(path.join(TMP,'visit-'));fs.mkdirSync(dir,{recursive:true});send({step:'Opening the homepage'});
+  // the browser starts while we read the homepage's code
+  const start=SELF?Promise.resolve(null):openBrowser(prof).then(b=>{if(stop)b.close().catch(()=>{});return browser=b});start.catch(()=>{});
+  const shot=async(url,n,ms)=>capture(await start,url,dir,n,ms),left=()=>SELF?Math.max(5000,Math.min(55000,125000-spent())):45000;
+  const front=shot(home.href,'0',SELF?55000:45000).catch(e=>{if(e.message==='blocked'||spent()>45000)throw e;console.error('retrying:',e.message);return shot(home.href,'0',left())});front.catch(()=>{});
+  const raw=await peek(home),early=raw&&raw.links.length>12&&soldHere(raw.html);
+  const got={},failed=[],swaps=[],shown=new Set();let plan=null;
+  const tell=(slot,p)=>{if(stop)return;const o=pack({pages:[p]}).pages[0];shown.add(slot);send({page:{slot,label:p.label,img:o.img}})};
+  const load=async(k,o,kind=k,label=o.own&&k!='returns'?LABEL[k]:named(k,o))=>{if(stop)return;const n=1+SLOTS.indexOf(k);send({step:'Opening '+label.toLowerCase(),slot:n,label});const p=await shot(o.url,String(n),left());const to=new URL(p.url);if(tidyPath(to.pathname)===''||NOT.test(to.pathname)||p.blocks.length<6)throw Error('moved');got[k]={kind,label,link:o.text||'',img:`/captures/${id}/${n}.jpg`,...p};if(ok)tell(n,got[k])};
+  // when a page will not open, the next best one takes its place
+  const fill=async(k,rank,used,why)=>{for(let i=0;i<2&&!stop&&spent()<80000;i++){const s=standIn(k,rank,used);if(!s)break;try{await load(k,s,s.kind,s.label);swaps.push({want:k,got:s.label,why});return}catch{}}swaps.push({want:k,got:null,why})};
+  let ok=false;const jobs={},begin=(k,o)=>jobs[k]??=load(k,o).then(()=>true,()=>false);
+  // a clear shop: open the other pages at the same time as the homepage
+  let soon=null;if(early)soon=five(raw.links,raw.url,raw.title,mine).then(f=>{plan=f;for(const k of SLOTS)if(f.slot[k])begin(k,f.slot[k])});soon?.catch(()=>{});
+  let h;try{h=await front}catch(e){throw Error(e.message==='blocked'?'This site blocked our customers at the door. Try another one.':'The homepage did not open. Check the address and try again.')}
+  const real=new URL(h.url),host=real.hostname.replace(/^www\./,''),{d2c}=await packs(),is=d2c({host,shop:isShop(h),pages:[{...h,kind:'home'}]});
+  if(!is.ok&&!sure){console.log(host,'not a D2C store:',is.why,(spent()/1000).toFixed(1)+'s');return send({not:{host,why:is.why,looks:is.looks}})}
+  ok=true;const first={kind:'home',label:'Home',img:`/captures/${id}/0.jpg`,...h};tell(0,first);for(const k in got)tell(1+SLOTS.indexOf(k),got[k]);
+  await soon?.catch(()=>{});
+  // menus built by scripts only show up in the browser, so look again for whatever is missing
+  if(!plan||SLOTS.some(k=>!plan.slot[k])){send({step:'Looking for the other pages'});const was=plan;plan=await five(h.links,real,h.title,{...mine,...was?.slot});if(was)plan.found=[...new Set([...was.found,...plan.found])]}
+  for(const k of SLOTS)if(plan.slot[k])begin(k,plan.slot[k]);
+  // still no product? The list we just opened shows some
+  if(!plan.slot.product&&jobs.collection&&await jobs.collection){const o=choose(got.collection.links,real).rank.product.find(o=>!plan.used.has(o.url));if(o){plan.used.add(o.url);begin('product',plan.slot.product=o)}}
+  await Promise.all(SLOTS.map(async k=>{if(!plan.slot[k])return fill(k,plan.rank,plan.used,'missing');if(!await jobs[k]){failed.push(k);await fill(k,plan.rank,plan.used,'closed')}}));
+  const pages=[first];first.slot=0;SLOTS.forEach((k,i)=>{const p=got[k];if(p&&!pages.some(q=>q.url===p.url))pages.push({...p,slot:i+1})});pages.forEach(p=>delete p.links);
+  const out={host,shop:true,chosen:Object.keys(mine).length>0,pages,found:plan.found,failed,swaps};fs.writeFileSync(file,JSON.stringify(out));console.log(out.host,pages.length+' pages',(spent()/1000).toFixed(1)+'s');
+  send({done:{...out,pages:pages.map(p=>shown.has(p.slot)?{...p,img:''}:pack({pages:[p]}).pages[0])}});
+ }finally{stop=true;await shut(browser,prof);if(!SELF)leave()}}
 // Reads only the homepage, so people can see and change our page choice first.
-async function scout(input,send){const home=await checkUrl(input);if(!SELF)await enter(send);let prof,browser;
- try{prof=fs.mkdtempSync(path.join(TMP,'visit-'));browser=SELF?null:await openBrowser(prof);const h=await capture(browser,home.href,null,'0').catch(()=>{throw Error('We could not read that homepage. You can still paste the pages yourself.')});const shop=isShop(h);send({scout:{home:h.url,shop,picks:choose(h.links,new URL(h.url),shop).picks.slice(0,MAXPAGES-1)}})}
- finally{if(browser)await limit(browser.close(),8000).catch(()=>browser.process()?.kill('SIGKILL'));if(!SELF)leave();if(prof){if(CLOUD)fs.rmSync(prof,{recursive:true,force:true,maxRetries:3});else setTimeout(()=>fs.rm(prof,{recursive:true,force:true,maxRetries:5,retryDelay:400},()=>{}),600)}}}
+async function scout(input,send){const home=await checkUrl(input),raw=await peek(home);let prof,browser,h=raw&&raw.links.length>12?raw:null;
+ if(!h){if(!SELF)await enter(send);try{prof=fs.mkdtempSync(path.join(TMP,'visit-'));browser=SELF?null:await openBrowser(prof);const g=await capture(browser,home.href,null,'0').catch(()=>{throw Error('We could not read that homepage. You can still paste the pages yourself.')});h={url:new URL(g.url),title:g.title,links:g.links}}finally{await shut(browser,prof);if(!SELF)leave()}}
+ const f=await five(h.links,h.url,h.title);send({scout:{home:h.url.href,picks:SLOTS.map(k=>f.slot[k]?{kind:k,url:f.slot[k].url}:null)}})}
 
 process.on('unhandledRejection',e=>console.error('late error:',e&&e.message));
 const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript','.jpg':'image/jpeg','.json':'application/json','.css':'text/css'};
@@ -148,7 +218,7 @@ const handle=async(q,r)=>{const u=new URL(q.url,'http://x');
  if(u.pathname==='/api/visit'||u.pathname==='/api/scout'){if(q.headers['sec-fetch-site']==='cross-site'){r.writeHead(403);return r.end()}
   r.writeHead(200,{'content-type':'application/x-ndjson','cache-control':'no-store'});const send=o=>r.write(JSON.stringify(o)+'\n');
   const url=(u.searchParams.get('url')||'').trim().slice(0,400),list=u.searchParams.getAll('page').slice(0,8).map(x=>{const i=x.indexOf('|');return[x.slice(0,i),x.slice(i+1).trim().slice(0,400)]}).filter(x=>x[1]);
-  try{if(u.pathname==='/api/scout')await scout(url,send);else await visit(url,list,send)}catch(e){console.error(e.message);send({error:e.message})}return r.end()}
+  try{if(u.pathname==='/api/scout')await scout(url,send);else await visit(url,list,u.searchParams.get('sure')==='1',send)}catch(e){console.error(e.message);send({error:e.message})}return r.end()}
  const root=u.pathname.startsWith('/captures/')?__dirname:PUB,f=path.normalize(path.join(root,decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname)));
  if(!f.startsWith(root+path.sep)||(root===__dirname&&!f.startsWith(CAP+path.sep))){r.writeHead(403);return r.end()}
  fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);return r.end('Not found')}r.writeHead(200,{'content-type':MIME[path.extname(f)]||'application/octet-stream','cache-control':'no-cache'});r.end(b)})
