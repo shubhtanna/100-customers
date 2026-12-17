@@ -16,9 +16,23 @@ Updated 16 December 2026. Each finding was checked on the source page itself, no
 | 97% of consumers read reviews for local businesses. | [BrightLocal, 2026](https://www.brightlocal.com/research/local-consumer-review-survey/) | Proof is the second most common question among the 50 common visitors (11 of 50). |
 | AI-simulated users were too cooperative and positive compared with 451 real people. | [Zhou and others, 2026](https://arxiv.org/abs/2603.11245) | Decisions come from rules and chance, not from a chatbot being polite. |
 
+## How a shopper decides in a D2C store (17 December 2026)
+
+The old rules let people leave because they were "only looking" or "never understood what it is", even on clear, well-run shops. Those two made up two thirds of all exits on 16 real brands. They are gone for stores. Now:
+
+1. **Role and story decide the needs.** "Needs office clothes by Monday" gives a deadline. "The last one broke after a month" makes someone careful and interested in the warranty. The crowd also fits the catalogue: nobody looks for a bag in a shop that only sells shoes.
+2. **We read terms, not words.** `terms.js` reads days, delivery fees, free-delivery limits, return days, "exchange only", ratings, review counts, stock and discounts, with the exact words and place.
+3. **Each person judges for themselves.** "Within 5 days" is fine for most people and too late for someone who needs it by Monday.
+4. **Leaving needs a cause.** Missing answers and bad terms add up, weighted by how much this person cares. Trust and an easy way to ask buy some patience. If everything that matters is settled, they buy, or save the shop with a reason that fits why they came.
+5. **Proof.** Every quote is checked word for word. "What would change their mind" is tested by sending the same person in again with that one thing fixed.
+
+What the weights lean on: extra costs 40%, slow delivery 20%, no trust in the site 19%, a poor returns policy 13% (Baymard, 2026, after removing "just browsing"); reviews raised sales by 190% for cheaper and 380% for expensive products, and buying peaked at ratings of 4.0 to 4.7 (Spiegel Research Center). The exact weights, and the 20/30/30/20 mix of ready, comparing, researching and discovering, are our own guess.
+
+All 100 came for something this kind of shop sells. Real traffic does not, so "would buy" is not a conversion rate.
+
 ## Who the 100 are: 50 common and 50 domain visitors
 
-Every website gets two halves. Each half has the same mix: 4 ready to buy, 12 comparing, 13 researching and 21 just looking.
+Every website gets two halves. Each half has the same mix: 10 ready to buy, 15 comparing, 15 researching and 10 discovering.
 
 - **50 common visitors** check what every website needs: what it is, price, proof, contact, policies, payment, a clear next step, and whether it is easy to read. Payment is skipped if a site sells nothing, and those people move to the other checks.
 - **50 domain visitors** come from one pack that matches the website, such as clothing, ayurveda or software.

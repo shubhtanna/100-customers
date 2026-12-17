@@ -1,6 +1,6 @@
 // The other side of the theatre: four people from the website's team listen, and a big sign and screen show what is being discussed.
 export const TEAM=['Founder','Copywriter','Designer','Product lead'];
-const WHO={0:['price','fees','risk','contact','regulator','moneysafe','outcomes','quote','pastwork','evidence'],1:['same','what','jargon','long','clarity','fit','value','syllabus'],2:['proof','start','how','demo','photos','roomphotos','policy','booking','sizechart','shoesize','babysize','modelfit','shade']};
+const WHO={0:['price','fees','risk','contact','regulator','moneysafe','outcomes','quote','pastwork','evidence','norefund','nocod','shipcost','fakesale','late'],1:['same','what','jargon','long','clarity','fit','value','syllabus'],2:['proof','start','how','demo','photos','roomphotos','policy','booking','sizechart','shoesize','babysize','modelfit','shade','noreviews']};
 // Who on the team would fix this? Our suggestion, not a fact about the company.
 export const owner=q=>{for(const k in WHO)if(WHO[k].includes(q))return+k;return 3};
 export const SAYS={red:['Ouch.','Noted.','Okay, that is on me.','Fair point.','Fixing it tonight.','I knew it.'],blue:['So close!','We almost had them.','One more try.'],gold:['YES!','We did something right!'],grey:['We can live with that.','Not our fault. This time.']};
