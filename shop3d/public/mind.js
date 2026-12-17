@@ -92,12 +92,14 @@ export function surprises(c,A,know){const T=A.terms,L=[],seen=x=>x&&know['@'+x.p
 
 /* ---------- the verdict, after looking around ---------- */
 const COST={bad:1.25,miss:1,part:.42};
-export function verdict(c,A,know){const led=Object.entries(c.needs).map(([q,w])=>{const j=judge(q,c,A,know);return{q,w,...j,why:j.why||q}}),extra=surprises(c,A,know).map(x=>({...x,st:'bad'})),all=[...led,...extra].map(x=>({...x,cost:x.st=='ok'?0:x.w*COST[x.st]})).sort((a,b)=>b.cost-a.cost||b.w-a.w);
+export function verdict(c,A,know){const led=Object.entries(c.needs).map(([q,w])=>{let j=judge(q,c,A,know);
+ // no product page opened: we cannot hold a missing detail against the shop, only ask about it
+ if(A.solo&&j.st!='ok'&&(aboutProduct(q)||q=='proof'&&j.st=='miss'))j={...j,st:'part',why:q,unseen:true};return{q,w,...j,why:j.why||q}}),extra=surprises(c,A,know).map(x=>({...x,st:'bad'})),all=[...led,...extra].map(x=>({...x,cost:x.st=='ok'?0:x.w*COST[x.st]})).sort((a,b)=>b.cost-a.cost||b.w-a.w);
  // one rule of the shop counts once, even when it touches two questions
  const once=new Set();for(const x of all)if(x.st=='bad'){if(once.has(x.why))x.cost=0;once.add(x.why)}
  const loss=all.reduce((s,x)=>s+x.cost,0),trust=all.find(x=>x.q=='proof')?.st=='ok'?1:0,help=(know.contact?.s||0)>=.5?1:0;
  // a trusted shop that can be asked gets the benefit of the doubt; a careful person gives less of it
  const room=.62+trust*.22+help*.1-c.care*.26+(c.ti==0?.1:0);
  return{led:all,loss,room,trust,// a reason we can prove goes before one we could not read for certain
- top:all.filter(x=>x.cost>0).sort((a,b)=>b.cost*(b.st=='part'&&!b.f?.6:1)-a.cost*(a.st=='part'&&!a.f?.6:1))[0]||null}}
+ top:all.filter(x=>x.cost>0).sort((a,b)=>b.cost*(b.st=='part'&&(!b.f||b.unseen)?.6:1)-a.cost*(a.st=='part'&&(!a.f||a.unseen)?.6:1))[0]||null}}
 export{days,level,wanted,aboutProduct};

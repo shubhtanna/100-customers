@@ -85,7 +85,10 @@ function inspect({MAXH,VW}){
  blocks.sort((a,b)=>a.y-b.y);
  for(const b of blocks)if(b.k=='btn'&&b.s>=0&&b.z!='foot'&&b.t.length<46)S[b.s].btn.push(b.t);
  for(const e of document.querySelectorAll('img,video,canvas,svg,picture')){if(!vis(e))continue;const r=e.getBoundingClientRect(),s=S[at(r.top+r.height/2)];if(s&&r.width>70&&r.height>50)s.img+=Math.min(1,r.width*r.height/(VW*s.h))}
- const links=[];for(const a of document.querySelectorAll('a[href]')){try{const u=new URL(a.href);if(/^https?:$/.test(u.protocol)){u.hash='';const t=flat(a.innerText||a.getAttribute('aria-label')||'');links.push([t.slice(0,60),u.href,/(?:₹|\$|€|£|\brs\.?)\s?\d/i.test(t)?1:0])}}catch{}}
+ const links=[];for(const a of document.querySelectorAll('a[href]')){try{const u=new URL(a.href);if(/^https?:$/.test(u.protocol)){u.hash='';const t=flat(a.innerText||a.getAttribute('aria-label')||'');const money=/(?:₹|\$|€|£|\brs\.?)\s?\d/i;let cost=money.test(t)?1:0;
+  // many shops print the price beside the link, inside the same small card
+  if(!cost)for(let c=a.parentElement,k=0;c&&c!==document.body&&k<4;c=c.parentElement,k++){const w=c.textContent;if(w.length>320)break;if(money.test(w)&&new Set([...c.querySelectorAll('a[href]')].map(x=>x.href)).size<3&&c.querySelector('img,picture,[style*=url]')){cost=1;break}}
+  links.push([t.slice(0,60),u.href,cost])}}catch{}}
  const meta=n=>flat(document.querySelector(`meta[name="${n}"],meta[property="${n}"]`)?.content||'').slice(0,300),brand=meta('og:site_name');
  const main=i=>blocks.filter(b=>b.s==i&&b.z=='main');
  return{H,lang:(document.documentElement.lang||'').toLowerCase(),title:flat(document.title).slice(0,160),desc:meta('description')||meta('og:description'),brand,links,blocks,video:document.querySelectorAll('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length,
@@ -102,12 +105,14 @@ const RE={pricing:/\b(pricing|price|prices|plans?|fees?|tariffs?|charges)\b/i,pr
 const apex=h=>{const p=h.replace(/^www\./,'').split('.');return p.slice(p.length>2&&p.at(-1).length==2&&/^(co|com|org|net|ac|gov|edu|gen|firm)$/.test(p.at(-2))?-3:-2).join('.')};
 const tidyPath=p=>p.replace(/\/(index\.\w+)?$/,'');
 const ITEM=/\/(products?|p|item|items|dp|buy)\/(?!all\/?$|features?\/?$)[^/]+(\/[^/]+)?$|\/[^/]*[a-z][^/]*\/\d{6,}(\/buy)?$|-p-?\d{4,}(\.html)?$/i,LISTING=/\/(collections?|category|categories|product-category|c|shop)\/[^/]+(\/[^/]+)?$/i;
+// products kept behind one address, such as /product?id=3
+const BYID=/\/(?:product|item|shop)[\w-]*(?:\.\w+)?$/i,HASID=/[?&](?:p?id|product\w*|slug|sku|item|handle|name)=[^&]+/i;
 const NOT=/log-?in|sign-?in|sign-?up|logout|\/(cart|checkout|account|blogs?|news|press|media|careers?|jobs|privacy|cookies?|wishlist|search|compare|track\w*)\b|privacy|cookie|track-?(your-?)?order|store-?(locator|finder|near\w*)|stores?-near|near-?me|find-?(a-?)?store|franchise|wholesale|\.(pdf|zip|png|jpe?g|svg|webp|xml)$/i;
 function choose(links,home){const seen=new Map();
  for(const[t,h,cost]of links){let u;try{u=new URL(h)}catch{continue}const p=tidyPath(decodeURI2(u.pathname));if(apex(u.hostname)!==apex(home.hostname)||(u.hostname!==home.hostname&&/^(app|login|accounts?|dashboard|status|docs?|help|support|blog|careers?|jobs|returns?|track)\./i.test(u.hostname))||p===tidyPath(home.pathname)||p===''||NOT.test(p)||/^(log ?in|sign ?in)$/i.test(t)||u.search.length>60)continue;
-  const key=u.hostname+p,o=seen.get(key)||{url:u.origin+u.pathname+(/variant|utm|ref|pos|_/.test(u.search)?'':u.search),p,host:u.hostname,text:'',texts:[],n:0,cost:0};o.texts.push(t);o.cost|=cost;if(t.length>o.text.length&&t.length<46)o.text=t;o.n++;seen.set(key,o)}
+  const byId=BYID.test(p)&&HASID.test(u.search),key=u.hostname+p+(byId?u.search:''),o=seen.get(key)||{url:u.origin+u.pathname+(!byId&&/variant|utm|ref|pos|_/.test(u.search)?'':u.search),byId,p,host:u.hostname,text:'',texts:[],n:0,cost:0};o.texts.push(t);o.cost|=cost;if(t.length>o.text.length&&t.length<46)o.text=t;o.n++;seen.set(key,o)}
  const all=[...seen.values()],rank={};
- const score={product:o=>ITEM.test(o.p)&&!/gift.?card|e.?gift|sample|warranty|insurance|wrap/i.test(o.p+o.text)?6+Math.min(2,o.n)+o.cost+(/\bcombo|bundle|pack of/i.test(o.p+o.text)?-.5:0):o.cost&&!LISTING.test(o.p)&&o.p.length>14&&!/polic|offer|sale|deal/i.test(o.p)?2:0};
+ const score={product:o=>(ITEM.test(o.p)||o.byId)&&!/gift.?card|e.?gift|sample|warranty|insurance|wrap/i.test(o.p+o.text)?6+Math.min(2,o.n)+o.cost+(/\bcombo|bundle|pack of/i.test(o.p+o.text)?-.5:0):o.cost&&!/polic|offer|sale|deal|about|contact|cart|collections?\/all|shop-?all|\/(?:shop|store|products?|collections?|menu)$/i.test(o.p)&&!/^(?:shop|view|see|explore|all|buy) (?:all|now|more|by)/i.test(o.text)&&!/\/collections?\/[^/]+$|\/categor/i.test(o.p)?(o.p.length>14?2:1.4):0};
  for(const k in RE)score[k]=o=>{const list=new RegExp(RE[k].source,'gi'),fit=t=>{t=t.trim();const m=t.match(list);return m?.6+3.6*Math.min(1,m.join(' ').length/t.length):0},end=o.p.split('/').at(-1).replace(/[-_]/g,' ').replace(/\.\w+$/,'');if(ITEM.test(o.p)||/gift.?card|sitemap/i.test(o.p))return 0;let s=Math.max(...o.texts.map(fit))+fit(end)*1.4;
   if(k=='collection'){if(/polic|about|term|return|shipping|contact|\/pages\/[^/]*stores?\b|our-?stores?/i.test(o.p)||/stores near|our stores?|visit (us|our)/i.test(o.text))return 0;if(LISTING.test(o.p))s=Math.max(s,2.6)+1.2;if(/\/(collections\/all|shop-all|all-products|products)$/i.test(o.p))s+=2}
   if(k!='collection'&&LISTING.test(o.p))return 0;
@@ -125,9 +130,9 @@ async function knock(home,kind,homeTitle){const L=TRY[kind];for(let i=0;i<L.leng
 async function shelf(home){try{const g=await grab(home.origin+'/products.json?limit=3',4500,'application/json'),p=JSON.parse(g.html).products.find(p=>!/gift.?card/i.test(p.handle));return p?{url:home.origin+'/products/'+encodeURIComponent(p.handle),text:''}:null}catch{return null}}
 // Fills the four slots next to the homepage. Later steps only run for what is still missing.
 async function five(links,home,homeTitle,have={}){const c=choose(links,home),slot={...have},used=new Set(Object.values(slot).map(o=>o.url));const put=(k,o)=>{if(o&&!slot[k]&&!used.has(o.url)){slot[k]=o;used.add(o.url)}};
- for(const k of SLOTS)put(k,c.rank[k].find(o=>!used.has(o.url)));
+ const sure=o=>ITEM.test(o.p)||o.byId;for(const k of SLOTS)put(k,c.rank[k].find(o=>!used.has(o.url)&&(k!='product'||sure(o))));
  await Promise.all(['collection','about','returns'].filter(k=>!slot[k]).map(async k=>put(k,await knock(home,k,homeTitle))));
- if(!slot.product&&slot.collection){try{const g=slot.collection.html?slot.collection:await grab(slot.collection.url,5000);put('product',choose(linksOf(g.html,g.url),home).rank.product.find(o=>!used.has(o.url)))}catch{}}
+ if(!slot.product&&slot.collection){try{const g=slot.collection.html?slot.collection:await grab(slot.collection.url,5000);put('product',choose(linksOf(g.html,g.url),home).rank.product.find(o=>!used.has(o.url)&&sure(o)))}catch{}}
  if(!slot.product)put('product',await shelf(home));
  return{slot,used,rank:c.rank,found:[...new Set([...c.found,...Object.keys(slot)])]}}
 // The next best page when one of the five does not exist.
@@ -189,7 +194,7 @@ async function peek(home){try{const g=await grab(home.href,7000);if(g.status!==2
 async function visit(input,list,sure,send){
  const home=await checkUrl(input),mine={};
  for(const[k,x]of list){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(SLOTS.includes(k)&&u.href!==home.href&&!Object.values(mine).some(m=>m.url===u.href))mine[k]={url:u.href,text:'',own:1}}
- const id=crypto.createHash('sha1').update('v25|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
+ const id=crypto.createHash('sha1').update('v26|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5){const old=JSON.parse(fs.readFileSync(file,'utf8'));if(!old.failed.length)return send({done:pack(old)})}
  if(!SELF)await enter(send);
  let prof,browser,stop=false;send.off=()=>{stop=true;browser?.process()?.kill('SIGKILL')};const spent=()=>Date.now()-t0;
@@ -218,7 +223,9 @@ async function visit(input,list,sure,send){
   if(!plan||SLOTS.some(k=>!plan.slot[k])){send({step:'Looking for the other pages'});const was=plan;plan=await five(h.links,real,h.title,{...mine,...was?.slot});if(was)plan.found=[...new Set([...was.found,...plan.found])]}
   for(const k of SLOTS)if(plan.slot[k])begin(k,plan.slot[k]);
   // still no product? The list we just opened shows some
-  if(!plan.slot.product&&jobs.collection&&await jobs.collection){const o=choose(got.collection.links,real).rank.product.find(o=>!plan.used.has(o.url));if(o){plan.used.add(o.url);begin('product',plan.slot.product=o)}}
+  // a guess by price is only kept when the page really sells one product
+  if(!plan.slot.product||!await jobs.product){const from=[...(jobs.collection&&await jobs.collection?got.collection.links:[]),...h.links],sells=p=>/(?:₹|\$|€|£|\brs\.?)\s?\d/i.test(p.raw||'')&&/add to (?:cart|bag|basket)|buy (?:it )?now|quantity|\bqty\b|out of stock|sold out/i.test(p.raw||'');
+   for(const o of choose(from,real).rank.product.filter(o=>!plan.used.has(o.url)).slice(0,3)){if(stop||spent()>70000)break;plan.used.add(o.url);if(await load('product',o).then(()=>sells(got.product),()=>false)){plan.slot.product=o;jobs.product=Promise.resolve(true);break}delete got.product}}
   await Promise.all(SLOTS.map(async k=>{if(!plan.slot[k])return fill(k,plan.rank,plan.used,'missing');if(!await jobs[k]){failed.push(k);await fill(k,plan.rank,plan.used,'closed')}}));
   const pages=[first];first.slot=0;SLOTS.forEach((k,i)=>{const p=got[k];if(p&&!pages.some(q=>q.url===p.url))pages.push({...p,slot:i+1})});pages.forEach(p=>delete p.links);
   const out={host,shop:true,chosen:Object.keys(mine).length>0,pages,found:plan.found,failed,swaps};fs.writeFileSync(file,JSON.stringify(out));console.log(out.host,pages.length+' pages',(spent()/1000).toFixed(1)+'s');
