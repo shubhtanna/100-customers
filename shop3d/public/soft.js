@@ -26,10 +26,10 @@ function level(tex,k){let t=pics.get(tex);if(!t||t.v!==tex.version||t.img!==tex.
  return t.l[k]}
 
 export class SoftRenderer{
- constructor(canvas){this.soft=true;this.domElement=canvas;this.x=canvas.getContext('2d',{alpha:false});if(!this.x)throw Error('no canvas');this.capabilities={getMaxAnisotropy:()=>1};this.budget=420000;this.ms=0;this.n=0;this.cw=this.ch=1;this.m=new THREE.Matrix4();this.m2=new THREE.Matrix4();this.c=new THREE.Color();this.v=new THREE.Vector3();this.v2=new THREE.Vector3()}
+ constructor(canvas){this.soft=true;this.domElement=canvas;this.x=canvas.getContext('2d',{alpha:false});if(!this.x)throw Error('no canvas');this.capabilities={getMaxAnisotropy:()=>1};this.budget=1700000;this.dpr=Math.min(1.5,window.devicePixelRatio||1);this.ms=0;this.n=0;this.cw=this.ch=1;this.m=new THREE.Matrix4();this.m2=new THREE.Matrix4();this.c=new THREE.Color();this.v=new THREE.Vector3();this.v2=new THREE.Vector3()}
  setPixelRatio(){}
  setSize(w,h){this.cw=Math.max(1,w);this.ch=Math.max(1,h);this.fit()}
- fit(){const k=Math.min(1,Math.sqrt(this.budget/(this.cw*this.ch))),W=Math.max(2,Math.round(this.cw*k)),H=Math.max(2,Math.round(this.ch*k));if(W===this.W&&H===this.H)return;this.W=W;this.H=H;this.domElement.width=W;this.domElement.height=H;this.img=this.x.createImageData(W,H);this.px=new Uint32Array(this.img.data.buffer);this.z=new Float32Array(W*H)}
+ fit(){const k=Math.min(this.dpr,Math.sqrt(this.budget/(this.cw*this.ch))),W=Math.max(2,Math.round(this.cw*k)),H=Math.max(2,Math.round(this.ch*k));if(W===this.W&&H===this.H)return;this.W=W;this.H=H;this.domElement.width=W;this.domElement.height=H;this.img=this.x.createImageData(W,H);this.px=new Uint32Array(this.img.data.buffer);this.z=new Float32Array(W*H)}
  render(scene,camera){const t0=performance.now();scene.updateMatrixWorld();if(!camera.parent)camera.updateMatrixWorld();
   this.pv=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements;this.py=camera.projectionMatrix.elements[5]*this.H/2;
   const col=c=>{c.getRGB(this.c,THREE.SRGBColorSpace);return[this.c.r*255,this.c.g*255,this.c.b*255]},bg=scene.background?.isColor?col(scene.background):[255,255,255];
@@ -45,7 +45,7 @@ export class SoftRenderer{
   for(const[,o]of solid)this.mesh(o);for(const[,o]of clear)this.mesh(o);
   this.x.putImageData(this.img,0,0);
   // keep it moving smoothly: fewer pixels on slow computers, more on fast ones
-  const ms=performance.now()-t0;this.ms=this.ms?this.ms*.9+ms*.1:ms;if(++this.n%24===0){const b=this.ms>30?this.budget*.8:this.ms<15?this.budget*1.2:this.budget;this.budget=Math.min(1500000,Math.max(150000,b));this.fit()}}
+  const ms=performance.now()-t0;this.ms=this.ms?this.ms*.9+ms*.1:ms;if(++this.n%24===0){const b=this.ms>45?this.budget*.8:this.ms<28?this.budget*1.2:this.budget;this.budget=Math.min(2600000,Math.max(300000,b));this.fit()}}
  mesh(o){const s=shape(o.geometry);if(!o.isInstancedMesh){this.draw(s,o.material,o.matrixWorld.elements,null);return}
   const a=o.instanceMatrix.array,c=o.instanceColor?.array;for(let i=0;i<o.count;i++){this.m2.fromArray(a,i*16);this.m.multiplyMatrices(o.matrixWorld,this.m2);this.draw(s,o.material,this.m.elements,c?[c[i*3],c[i*3+1],c[i*3+2]]:null)}}
  draw(s,mat,e,tint){const p=this.pv,W=this.W,H=this.H,sc=Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10])),rad=s.r*sc;
