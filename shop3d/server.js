@@ -172,7 +172,8 @@ async function open1(browser,url,dir,name){
   return{...info,url:page.url()}
  }finally{await page.close().catch(()=>{})}}
 
-const packs=()=>import('./public/packs/index.js');
+// The address is built at run time on purpose: Vercel rewrites files it sees being imported, and these must stay as they are.
+const PACKS_AT=require('url').pathToFileURL([__dirname,'public','packs','index.js'].join('/')).href,packs=()=>import(PACKS_AT);
 const shut=async(browser,prof)=>{if(browser?.connected)await limit(browser.close(),8000).catch(()=>browser.process()?.kill('SIGKILL'));if(prof){if(CLOUD)fs.rmSync(prof,{recursive:true,force:true,maxRetries:3});else setTimeout(()=>fs.rm(prof,{recursive:true,force:true,maxRetries:5,retryDelay:400},()=>{}),600)}};
 // The homepage's code, read without a browser. Empty when the site needs a browser to show anything.
 async function peek(home){try{const g=await grab(home.href,7000);if(g.status!==200)return null;const links=linksOf(g.html,g.url);return{url:new URL(g.url),html:g.html,title:titleOf(g.html),links}}catch{return null}}
