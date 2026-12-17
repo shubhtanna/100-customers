@@ -1,4 +1,5 @@
 // The opinion theatre: all 100 customers take a seat, grouped by how their visit ended, and come to the stage one at a time.
+import {crew,marquee} from '/panel.js';
 export function theatre({THREE,scene,camera,orbit,pose,lam,paint,P,calm}){
  const Y=170,INK='#2b0a2e',g=new THREE.Group();g.position.y=Y;g.visible=false;scene.add(g);
  const ROWS=[12,14,16,18,19,21],SPREAD=1.2,R=i=>13+i*2.5,seats=[];
@@ -8,6 +9,9 @@ export function theatre({THREE,scene,camera,orbit,pose,lam,paint,P,calm}){
  const beam=new THREE.Mesh(new THREE.ConeGeometry(3.4,22,40,1,true),new THREE.MeshBasicMaterial({color:'#ffe89a',transparent:true,opacity:.2,depthWrite:false,side:THREE.DoubleSide}));beam.position.set(0,11,11);g.add(beam);
  const mic=new THREE.Group(),st=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,1.5,8),lam(INK)),hd=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),lam('#cfc7d2'));st.position.y=.75;hd.position.y=1.55;mic.add(st,hd);mic.position.set(.75,0,12.1);g.add(mic);
  const cush=new THREE.InstancedMesh(new THREE.CylinderGeometry(.78,.78,.14,20),lam('#fff'),100),o=new THREE.Object3D();seats.forEach((s,i)=>{o.position.set(s.x,s.y+.07,s.z);o.updateMatrix();cush.setMatrixAt(i,o.matrix)});g.add(cush);
+ const team=crew({THREE,lam,paint,calm});team.group.position.set(-.8,0,20);g.add(team.group);const board=marquee({THREE,lam,w:27,h:13.5});board.group.position.set(-2,19.2,-25);g.add(board.group);
+ // confetti, only for a signup
+ const CN=90,conf=new THREE.InstancedMesh(new THREE.BoxGeometry(.34,.2,.03),lam('#fff'),CN),cf=new THREE.Object3D();conf.frustumCulled=false;for(let i=0;i<CN;i++)conf.setColorAt(i,new THREE.Color(['#ffc21a','#f2558c','#23b5a4','#5b83ff','#fff'][i%5]));conf.visible=false;g.add(conf);let boom=-9;
  const signs=new THREE.Group();g.add(signs);
  const TONE={gold:'#ffc21a',blue:'#7ea0ff',red:'#ff6b74',grey:'#b9adbb'};let seat=P.map((_,i)=>i),group=P.map(()=>''),hot='all',on=false,cur=-1,prev=-1,t0=-9,at=0;
  function seatAll(V,key,label,tone){const n={};V.forEach(v=>n[key(v)]=(n[key(v)]||0)+1);const rank=k=>k=='signed'?1e4:k=='later'?1e3:k=='busy'?-1:n[k],order=Object.keys(n).sort((a,b)=>rank(b)-rank(a)),ids=P.map((_,i)=>i).sort((a,b)=>order.indexOf(key(V[a]))-order.indexOf(key(V[b]))||a-b);
@@ -18,10 +22,10 @@ export function theatre({THREE,scene,camera,orbit,pose,lam,paint,P,calm}){
  const home=i=>{const s=seats[seat[i]];return[s.x,s.y+.14,s.z,-s.a]};
  function move(i,now,k,toStage){const[x,y,z]=home(i),a=toStage?[x,y,z]:[0,0,11],b=toStage?[0,0,11]:[x,y,z];return{x:a[0]+(b[0]-a[0])*k,y:a[1]+(b[1]-a[1])*k+7*4*k*(1-k),z:a[2]+(b[2]-a[2])*k,k}}
  return{seatAll,isOn:()=>on,open(v){if(v&&!on)at=0;on=v;g.visible=v;if(!v)cur=prev=-1},speak(i,now){if(i==cur)return;prev=cur;cur=i;t0=now},light(k){hot=k},group:i=>group[i],
-  head(v){v.set(0,Y+2.5,11)},
+  head(v){v.set(0,Y+2.5,11)},team,board,party(now){boom=now+1.1},
   draw(now){const k=calm?1:Math.min(1,(now-t0)/.95);for(let i=0;i<100;i++){const[x,y,z,yaw]=home(i);let s={x,y:y+Y,z,yaw,mood:'still',size:1.12,ground:y+Y,tilt:0};
     if(i==cur){if(k<1){const m=move(i,now,k,true);s={...s,x:m.x,y:m.y+Y,z:m.z,mood:'air',ground:null,tilt:k*6.283,yaw:0}}else s={...s,x:0,y:Y,z:11,yaw:.1+Math.sin(now*1.3)*.12,size:1.55,ground:Y,mood:!calm&&Math.sin(now*2.1)>.55?'yay':'still'}}
     else if(i==prev&&k<1){const m=move(i,now,k,false);s={...s,x:m.x,y:m.y+Y,z:m.z,mood:'air',ground:null}}
     else if(!calm){if(hot!='all'&&group[i]==hot)s.mood=Math.sin(now*3+i)>.1?'yay':'still';else if((i*37+Math.floor(now*1.4))%53==0)s.mood='yay'}
-    pose(i,s,now)}beam.material.opacity=.17+(calm?0:Math.sin(now*3)*.03)},
-  aim(dt,now){const tall=camera.aspect<.9,x=tall?0:8.2,sway=calm?0:Math.sin(now*.2)*1.6;at=Math.min(1,at+dt*.9);const e=at*at*(3-2*at),r=tall?40:29;orbit.target.set(x,Y+(tall?11:5.4),2);camera.position.set(x+sway,Y+10+(1-e)*16,11+r+(1-e)*18)}}}
+    pose(i,s,now)}beam.material.opacity=.17+(calm?0:Math.sin(now*3)*.03);team.draw(now);board.draw(calm?0:now);const q=now-boom;conf.visible=!calm&&q>0&&q<4;if(conf.visible){for(let i=0;i<CN;i++){const a=i*2.4,v=3+(i*7%10)*.45;cf.position.set(Math.cos(a)*v*Math.min(q,1.6)*.8,Math.max(.05,2+(9+i*3%7)*q-4.9*q*q+(i%5)),11+Math.sin(a)*v*Math.min(q,1.6)*.6);cf.rotation.set(now*5+i,now*3+i,i);cf.updateMatrix();conf.setMatrixAt(i,cf.matrix)}conf.instanceMatrix.needsUpdate=true}},
+  aim(dt,now){const tall=camera.aspect<.9,x=tall?0:8.2,sway=calm?0:Math.sin(now*.2)*1.6;at=Math.min(1,at+dt*.9);const e=at*at*(3-2*at),r=tall?46:38;orbit.target.set(x,Y+(tall?12:8),2);camera.position.set(x+sway,Y+12+(1-e)*16,11+r+(1-e)*18)}}}
