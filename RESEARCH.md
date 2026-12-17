@@ -26,6 +26,18 @@ The old rules let people leave because they were "only looking" or "never unders
 4. **Leaving needs a cause.** Missing answers and bad terms add up, weighted by how much this person cares. Trust and an easy way to ask buy some patience. If everything that matters is settled, they buy, or save the shop with a reason that fits why they came.
 5. **Proof.** Every quote is checked word for word. "What would change their mind" is tested by sending the same person in again with that one thing fixed.
 
+**Second pass, 18 December 2026: how good is the answer?**
+
+- **Four grades.** A look-alike (a sale countdown is not a shelf life), a bare heading ("Fabric"), a claim ("good ingredients") and the real detail ("100% cotton, 160 gsm"). A claim is enough for a small worry, not for the thing that decides the purchase.
+- **Closed tabs are read too**, from the page's own code, without clicking: ingredients, size and fit, product questions.
+- **Details must be about the product on the product page.** Another product's fabric on the homepage does not count.
+- **Every shopper has a real product of that shop in mind**, with its real price. So "free delivery above 499" is judged against what they came for.
+- **Pages that contradict each other** are shown to the owner, with both quotes.
+- **A doubt we could not check is never a reason to leave.** It becomes an open question.
+- **Names fit roles, and the crowd fits the shop** (women, men or everyone). Gender, age and generation never decide whether someone buys. Life stage is shown because it changes real needs.
+
+Why details matter: 44% of 8,500 consumers had abandoned a purchase over missing product information (Syndigo, 2025). In Baymard's tests, shoppers who could not find the size guide guessed or gave up. 71% of beauty shoppers say they always read the ingredients (a 2025 retail survey; we did not see its method).
+
 What the weights lean on: extra costs 40%, slow delivery 20%, no trust in the site 19%, a poor returns policy 13% (Baymard, 2026, after removing "just browsing"); reviews raised sales by 190% for cheaper and 380% for expensive products, and buying peaked at ratings of 4.0 to 4.7 (Spiegel Research Center). The exact weights, and the 20/30/30/20 mix of ready, comparing, researching and discovering, are our own guess.
 
 All 100 came for something this kind of shop sells. Real traffic does not, so "would buy" is not a conversion rate.
