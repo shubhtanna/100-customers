@@ -175,14 +175,13 @@ fieldset{flex-basis:100%;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap
 .people .btn{align-self:flex-start;box-shadow:none;min-height:44px;padding:7px 13px}
 #card{max-height:calc(100% - 180px);overflow:auto;width:min(380px,calc(100% - 32px))}#card p{margin-top:8px}
 .facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}.facts article{background:var(--paper);border-radius:14px;padding:16px 18px}.facts a{color:var(--blue);font-weight:700}
-@media(max-width:900px){.sc>div{position:relative!important;width:auto!important;margin:0 -18px!important;padding-inline:18px!important;padding-bottom:10px!important}.sc>div::after{content:"";position:absolute;left:0;right:0;top:100%;height:60px;pointer-events:none}.sc.sc.sc.sc.sc.sc.sc.sc.sc.sc.sc.sc.sc.sc}
+@media(max-width:900px){.sc>div{position:relative!important;width:auto!important;margin:0 -18px!important;padding-inline:18px!important;padding-bottom:10px!important}.sc>div::after{content:"";position:absolute;left:0;right:0;top:100%;height:60px;pointer-events:none}.sc[data-scene="0"]>div{background:#ff9cbd}.sc[data-scene="0"]>div::after{background:linear-gradient(#ff9cbd,#0000)}.sc[data-scene="1"]>div{background:#8fe0c6}[data-scene="1"]>div::after{background:linear-gradient(#8fe0c6,#0000)}[data-scene="2"]>div{background:#3a1550}[data-scene="2"]>div::after{background:linear-gradient(#3a1550,#0000)}[data-scene="3"]>div{background:#ffa45e}.sc[data-scene="3"]>div::after{background:linear-gradient(#ffa45e,#0000)}.sc[data-scene="4"]>div{background:#86d3ea}.sc[data-scene="4"]>div::after{background:linear-gradient(#86d3ea,#0000)}.sc[data-scene="5"]>div{background:#ffd04a}.sc[data-scene="5"]>div::after{background:linear-gradient(#ffd04a,#0000)}.sc[data-scene="6"]>div{background:#ff8f86}.sc[data-scene="6"]>div::after{background:linear-gradient(#ff8f86,#0000)}.sc[data-scene="7"]>div{background:#c5b2ff}.sc[data-scene="7"]>div::after{background:linear-gradient(#c5b2ff,#0000)}.sc[data-scene="8"]>div{background:#ff9cbd}.sc[data-scene="8"]>div::after{background:linear-gradient(#ff9cbd,#0000)}}
 #answers.stagey header h2{font-size:clamp(20px,2vw,28px)}#answers.stagey #foot{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}#answers.stagey #foot .chips{margin:0;flex-wrap:nowrap;align-items:center}#answers.stagey #foot .row{align-items:center;flex-wrap:nowrap}#answers.stagey #foot .btn{margin:0}#count{font-weight:700;min-width:5.4em;text-align:center;font-variant-numeric:tabular-nums}
 #ouch{position:fixed;left:0;top:0;z-index:1;background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:7px 14px 5px;font:400 18px/1.1 var(--sign);white-space:nowrap;visibility:hidden;pointer-events:none}#ouch.on{visibility:visible}#ouch::after{content:"";position:absolute;left:var(--t,50%);top:100%;width:12px;height:12px;margin:-6px 0 0 -6px;background:inherit;border:solid var(--ink);border-width:0 3px 3px 0;rotate:45deg}
 .pickrow select{min-height:46px;max-width:min(380px,74vw);border-radius:99px;padding:6px 16px;font-weight:700}#answers.stagey .pickrow select{pointer-events:auto;background:#2b0a2e;border-color:var(--paper);color:var(--paper)}#answers.stagey .pickrow select.on{background:var(--sun);border-color:var(--sun);color:var(--ink)}
 #speech header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}#speech .who{margin-top:2px;color:#6a4a6d;font-weight:600}#speech .lead{font-size:17px;line-height:1.35;margin-top:12px;color:#6a4a6d;font-weight:600}#speech .quote{font-weight:700;font-size:clamp(20px,1.75vw,27px)!important;line-height:1.28;margin:6px 0 0}#speech .one{width:100%;margin-top:14px}#speech .one img{max-height:104px}#speech .fix1{margin-top:12px;background:#ffe9a8;border-radius:12px;padding:10px 14px;font-weight:600;line-height:1.35}#speech .fix1 b{margin-right:6px}#speech details{margin-top:8px;border:0!important;padding:0!important}#answers:not(.stagey){z-index:7}#speech summary{cursor:pointer;font-weight:700;display:inline-block;padding:6px 4px}#speech details p{font-size:16px;line-height:1.35}#speech #rep{margin-top:10px}
 .app.stage #tl,.app.stage #tr,.app.stage #zin,.app.stage #zout,.app.stage:not(.roam) #chome{display:none}
 @media(max-width:900px){#answers.stagey header{align-items:center}#answers.stagey h2{font-size:18px}#answers.stagey header .row{flex-wrap:nowrap}#answers.stagey header .btn{margin:0;padding:8px 10px;font-size:15px;white-space:nowrap}#speech{left:12px;right:12px;width:auto;top:74px;padding:18px 18px;border-radius:20px;max-height:54vh;overflow:auto}#speech::before{display:none}#speech h3{font-size:22px}#speech .quote{font-size:18px}#answers dl{grid-template-columns:1fr;gap:8px}#answers.stagey #foot{gap:10px}#answers.stagey #foot .chips{width:100%;overflow-x:auto;pointer-events:auto}#foot .chips button,#foot .chips select{flex:none}#answers.stagey #foot .row{width:100%}#count{min-width:4.6em}#speech .lead{font-size:16px;margin-top:8px}#speech .one img{max-height:74px}#mine li{grid-template-columns:1fr}.sc>div{width:100%;position:static;min-height:0;padding:92px 0 0;justify-content:flex-start}.sc{min-height:0;padding-bottom:66vh}.sc.top{padding-bottom:54vh}#nav a:not(.cta){display:none}.can,.faq{grid-template-columns:minmax(0,1fr)}#enter .steps li{grid-template-columns:1fr}#ask dl{grid-template-columns:1fr}#hl{flex-wrap:wrap}#hl input{flex-basis:100%}.tags{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 14px}.tags article{padding:42px 14px 16px}}
-@media(max-width:900px){[data-scene="0"]>div{background:#ff9cbd}[data-scene="0"]>div::after{background:linear-gradient(#ff9cbd,#0000)}[data-scene="1"]>div{background:#8fe0c6}[data-scene="1"]>div::after{background:linear-gradient(#8fe0c6,#0000)}[data-scene="2"]>div{background:#3a1550}[data-scene="2"]>div::after{background:linear-gradient(#3a1550,#0000)}[data-scene="3"]>div{background:#86d3ea}[data-scene="3"]>div::after{background:linear-gradient(#86d3ea,#0000)}[data-scene="4"]>div{background:#c5b2ff}[data-scene="4"]>div::after{background:linear-gradient(#c5b2ff,#0000)}[data-scene="5"]>div{background:#ff9cbd}[data-scene="5"]>div::after{background:linear-gradient(#ff9cbd,#0000)}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}#enter *,#shut0{animation:none!important}#shut0{display:none}}
 @media(max-width:720px){#report{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:56vh;border-radius:16px;padding:18px}.won b{font-size:64px}#top{left:10px;right:10px;top:10px;gap:6px}#floors button,.plate{min-height:44px;padding:8px 11px 6px;font-size:15px}#controls{left:10px;bottom:10px;gap:8px}.done #controls{display:none}.btn{padding-inline:13px}#bubbles div{font-size:14px}}
 </style>
@@ -193,7 +192,7 @@ fieldset{flex-basis:100%;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap
 
 <div id="shut0" aria-hidden="true"><span>100<br>Customers</span></div>
 <main id="enter">
-<nav id="nav" aria-label="Main"><b>100 Customers</b><a href="#town">How it works</a><a href="#meet">The 100</a><a href="#stage">Why they leave</a><a href="#proof">Research</a><a href="#facts">Questions</a><a class="cta" href="#try">Test my website</a></nav>
+<nav id="nav" aria-label="Main"><b>100 Customers</b><a href="#town">How it works</a><a href="#meet">The 100</a><a href="#exits">Why they leave</a><a href="#proof">Research</a><a href="#facts">Questions</a><a class="cta" href="#try">Test my website</a></nav>
 <section class="sc top" data-scene="0"><div>
   <h1>Your website is a shop. Let 100 people in.</h1>
   <p>Paste a link. Your real pages become 3D floors, and 100 simulated customers walk through them, plant flags and tell you why they stayed or left.</p>
@@ -220,14 +219,34 @@ fieldset{flex-basis:100%;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap
   <button class="btn" type="button" id="heard2">Next, please!</button>
   <p class="tiny">These answers are about our sample chai shop. Yours will be about your website.</p>
 </div></section>
-<section class="sc" id="meet" data-scene="3"><div>
+<section class="sc right" id="first" data-scene="3"><div>
+  <h2>You get ten seconds. Test your headline.</h2>
+  <p>The first ten seconds are when visitors are most likely to leave. Type the first line of your website and watch who stays.</p>
+  <form id="hl"><input id="hlt" type="text" maxlength="110" value="Reimagining the future of workplace refreshment" aria-label="Your headline"><button class="btn">Try it</button></form>
+  <div class="big"><b id="tleft">100</b><span>still here after<br><span id="tsec">0</span> seconds</span></div>
+  <ul id="hln" aria-live="polite"></ul>
+  <p class="tiny">Your line goes on our sample chai page. Everything else on that page stays the same.</p>
+</div></section>
+<section class="sc" id="meet" data-scene="4"><div>
   <h2>Meet the 100.</h2>
   <p>A clothing shop and a software company do not get the same visitors. Each crowd checks the basics, like price and proof, and what matters for your kind of business. Choose yours, then pick a group to meet someone.</p>
   <div class="kinds" id="cat" role="group" aria-label="Type of website"></div>
   <div class="groups" id="groups"></div>
   <div id="one" aria-live="polite">Pick a group to hear from someone in it.</div>
 </div></section>
-<section class="sc right" id="fix" data-scene="4"><div>
+<section class="sc right" id="how" data-scene="5"><div>
+  <h2>Five pages. Each one has a job.</h2>
+  <p>We open the pages buyers look for first, or the ones you choose. The 100 walk through them and show you which page is not doing its job.</p>
+  <div class="kinds" id="run" role="group" aria-label="Type of business"><button type="button" data-r="soft" aria-pressed="true">Software or service</button><button type="button" data-r="shop" aria-pressed="false">Online shop</button></div>
+  <ol class="steps" id="jobs"></ol>
+</div></section>
+<section class="sc" id="exits" data-scene="6"><div>
+  <h2>Five ways out. Five things to fix.</h2>
+  <p>Everyone who leaves our confusing chai page queues at the door that matches their reason. Open a door and ask them.</p>
+  <div class="doors" id="doors" role="group" aria-label="Reasons for leaving"></div>
+  <article id="ask" aria-live="polite"></article>
+</div></section>
+<section class="sc right" id="fix" data-scene="7"><div>
   <h2>Change one line. Send the same 100 back.</h2>
   <p>It is the same crowd every time, so when the result changes, your page did it. Try it on our chai startup.</p>
   <div class="sw" id="sw">
@@ -249,7 +268,7 @@ fieldset{flex-basis:100%;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap
    <details><summary>How long does it take?</summary><p>Usually under a minute for five pages. Big websites can take longer.</p></details>
    <details><summary>What do you do on my website?</summary><p>We open a few public pages and take pictures of them. We never log in, fill in forms or buy anything. If a site blocks us, we stop.</p></details>
   </div></div></section>
-<section class="sc top mid" id="try" data-scene="5"><div>
+<section class="sc top mid" id="try" data-scene="8"><div>
   <h2>Who are they waiting for?</h2>
   <div style="height:22px"></div>
   <form class="go">
@@ -534,14 +553,19 @@ const scenes=[...document.querySelectorAll('[data-scene]')];
 function where(){const mid=innerHeight/2,L=scenes.map(e=>{const r=e.getBoundingClientRect();return innerWidth<=900?r.bottom-innerHeight*(e.classList.contains('top')?.5:.55):r.top+r.height/2});if(L[0]>=mid)return 0;for(let i=0;i<L.length-1;i++)if(L[i+1]>mid)return i+(mid-L[i])/(L[i+1]-L[i]);return L.length-1}
 const bands=[...document.querySelectorAll('.band')];
 function covered(){if(document.hidden)return true;return bands.some(b=>{const r=b.getBoundingClientRect();return r.top<=0&&r.bottom>=innerHeight})}
-function tell(){const n=scenes[land.at()],r=n.getBoundingClientRect();$('pad').classList.toggle('on',r.top<innerHeight*.6&&r.bottom>innerHeight*.45&&!covered());$('pad').classList.toggle('flip',n.classList.contains('right'));}
+function tell(){const n=scenes[land.at()],r=n.getBoundingClientRect();$('pad').classList.toggle('on',r.top<innerHeight*.6&&r.bottom>innerHeight*.45&&!covered());$('pad').classList.toggle('flip',n.classList.contains('right'));const a=Math.min(land.SEC,Math.floor(land.clock())),b=land.left();if($('tsec').textContent!=a)$('tsec').textContent=a;if($('tleft').textContent!=b)$('tleft').textContent=b}
 function site(){
  const say=['Forgives a lot. Wants the next step.','Has rivals open. Needs a difference.','Reads the most. Rarely decides today.','Leaves fast, and it is often not your fault.'];
  $('groups').innerHTML=TYPES.map((t,i)=>`<button type="button" data-g="${i}" aria-pressed="false"><b>${t.c}</b><strong>${t.n}</strong><span>${say[i]}</span></button>`).join('');
  const CAT=[['clothing','Clothing'],['ayurveda','Ayurveda'],['handicraft','Handicrafts'],['software','Software'],['money','Payments'],['learn','Courses']];let g0=-1;
- const meet=g=>{g0=g;land.group(g);[...$('groups').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g));const c=land.sample(g);$('one').innerHTML=`<b>${esc(c.name)}, ${esc(c.who.toLowerCase())}.</b> ${esc(c.because)} <br>Deciding question: <b>${QS[c.q].n}</b>`};
+ const meet=g=>{g0=g;land.group(g);[...$('groups').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g));const c=land.sample(g);$('one').innerHTML=`<b>${esc(c.name)}, ${esc(c.who.toLowerCase())}.</b> ${esc(c.because)} Deciding question: <b>${QS[c.q].n}</b>`};
  $('cat').innerHTML=CAT.map(([k,t],i)=>`<button type="button" data-c="${k}" aria-pressed="${!i}">${t}</button>`).join('');land.cast('clothing');$('cat').onclick=e=>{const k=e.target.dataset.c;if(!k)return;[...$('cat').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c==k));land.cast(k);meet(g0<0?0:g0)};$('groups').onclick=e=>{const b=e.target.closest('button');if(b)meet(+b.dataset.g)};meet(0);
-
+ const test=()=>{const t=$('hlt').value.trim(),h=headline(t);if(!t)return void($('hln').innerHTML='<li>Type a headline first.</li>');const r=land.setHead(t);$('hln').innerHTML=`<li><b>${r.ten} of 100</b> would still be here after 10 seconds.</li>`+h.notes.map(n=>`<li>${esc(n)}</li>`).join('')};$('hl').onsubmit=e=>{e.preventDefault();test()};test();
+ const SET={soft:['home','product','pricing','proof','signup'],shop:['home','product','collection','returns','about']},NM={home:'Home',product:'Product',pricing:'Pricing',proof:'Customers',signup:'Get started',collection:'Collection',returns:'Returns',about:'About'},ASKS={home:'What is this, and is it for me?',product:'How does it work, and what do I get?',pricing:'What does it cost, and can I back out?',proof:'Can I trust it?',signup:'What happens when I press this?',collection:'Where is the one I want?',returns:'What if it does not fit?',about:'Who is behind this?'},jobs=k=>$('jobs').innerHTML=SET[k].map(p=>`<li><strong>${NM[p]}</strong><span>${JOB[p][0]}.<br><em>"${ASKS[p]}"</em></span></li>`).join('');
+ jobs('soft');$('run').onclick=e=>{const k=e.target.dataset.r;if(!k)return;[...$('run').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.r==k));jobs(k)};
+ const X=land.exits();$('doors').innerHTML=X.map((d,i)=>`<button type="button" data-d="${i}" style="--c:${d.color}"><b>${d.n}</b>${d.name}</button>`).join('');
+ const ask=(d,step)=>{const{c,x,v,at,of}=land.exit(d,step);[...$('doors').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==d));$('ask').innerHTML=`<p class="q">${esc(x.text.join(' '))}</p><p class="by">${esc(c.name)}, ${esc(c.who.toLowerCase())}. Left after ${v.t} seconds.</p><dl><div><dt>Change on your site</dt><dd>${esc(x.keep)}</dd></div><div><dt>Bring me back</dt><dd>${esc(x.back)}</dd></div></dl><button class="btn" type="button" id="nextp">Next person <span>${at} of ${of}</span></button>`;$('nextp').onclick=()=>{ask(d,1);$('nextp').focus()}};
+ $('doors').onclick=e=>{const b=e.target.closest('button');if(b)ask(+b.dataset.d,0)};ask(0,0);
  const hear=step=>{const{c,v,x}=land.star(step),t=x.text;land.judge(v.out=='signed'?owner(c.q):owner(v.why),x.tone);$('heard').innerHTML=`<header><h3>${esc(c.name)}</h3><span class="tag ${x.tone}">${esc(x.head)}</span></header><p class="who">${esc(c.who)}. Stayed ${v.t} seconds.</p><p class="quote">"${esc(t.slice(-2).join(' ').replace(/"/g,"'"))}"</p><p class="fix1"><b>${v.out=='signed'?'Next:':`${TEAM[owner(v.why)]}, fix this:`}</b> ${esc(x.keep)}</p>`};$('heard2').onclick=()=>hear(1);hear(0);
  const N=['10 s','74%','20%','No. 1','42%','3.8%'],I=[0,1,2,3,4,5],W=['is when people are most likely to leave.','of viewing time goes to the first two screens.','of the words get read, roughly.','thing people want to know is the price. They left sites that hid it.','of US shoppers abandoned a cart because they were only browsing.','of visitors convert on the median software landing page.'],Y=['Show your homepage to a stranger for ten seconds. Can they say what you sell?','Is your price, proof and button inside the first two screens?','Read only your headings. Do they still make sense?','Can someone find a price in two clicks?','Give them a reason to come back, such as a reminder or a saved list.','Compare yourself with last month, not with 100%.'];
  $('tags').innerHTML=I.map(i=>`<article><b>${N[i]}</b><p>${W[i]}</p><p class="chk"><strong>Check yours:</strong> ${Y[i]}</p><a href="${SOURCES[i][3]}" target="_blank" rel="noopener">${SOURCES[i][2]}</a></article>`).join('');

@@ -4,7 +4,7 @@ import {sampleSite} from '/sample.js';
 import {crew,marquee} from '/panel.js';
 export function landing({THREE,scene,camera,orbit,pose,lam,board,roof,paint,calm}){
  // Scenes keep their own number; ORDER says where each one sits on the page. 7 is the town, 8 is the opinion theatre.
- const ORDER=[0,7,8,2,5,6],POS=[...Array(9)].map((_,n)=>{const i=ORDER.indexOf(n);return i<0?-20:i}),LAST=ORDER.length-1,DROP=98,level=n=>-POS[n]*DROP,IX=[0,16,-16,16,-16,16,0,-16,16],SKY=['#ff9cbd','#ffa45e','#86d3ea','#ffd04a','#ff8f86','#c5b2ff','#ff9cbd','#8fe0c6','#3a1550'].map(c=>new THREE.Color(c)),SIDE=[1,-1,1,-1,1,-1,0,-1,1],INK='#2b0a2e';
+ const ORDER=[0,7,8,1,2,3,4,5,6],POS=ORDER.map((_,n)=>ORDER.indexOf(n)),LAST=ORDER.length-1,DROP=98,level=n=>-POS[n]*DROP,IX=[0,16,-16,16,-16,16,0,-16,16],SKY=['#ff9cbd','#ffa45e','#86d3ea','#ffd04a','#ff8f86','#c5b2ff','#ff9cbd','#8fe0c6','#3a1550'].map(c=>new THREE.Color(c)),SIDE=[1,-1,1,-1,1,-1,0,-1,1],INK='#2b0a2e';
  const P=people(),root=new THREE.Group();scene.add(root);const isles=IX.map((x,n)=>{const g=new THREE.Group();g.position.set(x,level(n),0);root.add(g);return g});
  const disc=(g,x,z,r,top,side)=>{const t=new THREE.Mesh(new THREE.CylinderGeometry(r,r,1.2,48),[lam(side),top.isTexture?new THREE.MeshBasicMaterial({map:top}):lam(top),lam(side)]);t.position.set(x,-.6,z);g.add(t);const u=new THREE.Mesh(new THREE.CylinderGeometry(r*.9,r*.3,r*.55,48),lam(INK));u.position.set(x,-1.2-r*.275,z);g.add(u);return t};
  const sun=(k,n,r)=>{const a=k*2.39996,q=Math.sqrt((k+.4)/n)*r;return[Math.cos(a)*q,Math.sin(a)*q]};
