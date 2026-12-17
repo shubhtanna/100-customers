@@ -86,3 +86,4 @@
  .th-grid{padding:14px 10px 0}
 }
 @media(prefers-reduced-motion:reduce){#speech.in,#th-bar.go{animation:none}}
+#answers.th .btn:disabled{opacity:.45;cursor:default}
