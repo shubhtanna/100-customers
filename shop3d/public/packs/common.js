@@ -1,0 +1,105 @@
+import {q} from './q.js';
+// What every website should answer. Each question carries all the words it needs, so adding one never means editing other files.
+export const common={
+ what:{
+  n:'What is this?',
+  need:'what it actually does',
+  reason:'Never understood what it is',
+  advice:['Make the first headline say what you sell','Name the thing, who it is for and what it does, in under twelve plain words.'],
+  ok:['Oh, I get it.','Right, clear enough.','Okay, that makes sense.'],
+  bad:['What is this?','I do not get it.','So what do you sell?'],
+  feel:['I could not repeat to a friend what you sell.','I was not going to dig for the meaning.','It could be about anything.','I needed one plain sentence and did not get it.'],
+  ask:['One plain sentence at the top: what it is and who it is for.','Tell me what it does in words my mother would understand.'],
+  back:['If a friend explained it in one line, I would look again.','A 15-second video that shows what it is.'],
+  was:'could not tell what it was'},
+ price:{
+  n:'What does it cost?',
+  need:'the price',
+  reason:'Could not find a price',
+  advice:['Show a price near the top','A starting price or a typical example is enough. It is the first thing people look for.'],
+  ok:['{t}. Good to know.','{t}? Okay.','At least they show it: {t}.'],
+  bad:['Where is the price?','Why hide the price?','Contact sales? No thanks.'],
+  want:['First thing I look for is the price.','I needed a rough cost before reading any further.','Tell me what it costs and then I will listen.','My budget is fixed, so price comes first.'],
+  feel:['So I assumed it was expensive.','I could not compare it with anything, so I dropped it.','I am not going to ask someone for a price.','Without a number I cannot decide anything.'],
+  saw:['I saw {t}.','I noticed the price: {t}.'],
+  noun:'a price',
+  ask:['A starting price. Even a rough one.','A price I can see without talking to sales.'],
+  back:['Tell me when there is a price on the page.','Send me a rough cost for someone like me.'],
+  added:'the new starting price',
+  was:'could not find a price',
+  go:['pricing','product','collection'],
+  link:['pricing']},
+ proof:{
+  n:'Can I trust it?',
+  need:'proof that real people use it',
+  reason:'Not enough proof',
+  advice:['Put real proof near the top','Use a named customer, a review or a true number.'],
+  ok:['Okay, real people use this.','That helps me trust it.'],
+  bad:['Says who?','Any real customers?'],
+  want:['I check who else uses something before I trust it.','I have been let down before, so I look for real customers first.','I was looking for one name or number I could believe.'],
+  feel:['It might be great. I had no way to tell.','I am not going to be the first to try it.','I need to hear it from someone who is not you.'],
+  saw:['I noticed {t}. That helped.','I read {t}. Good sign.'],
+  noun:'a customer or a review',
+  ask:['One real customer with a name.','Reviews I can check somewhere else.'],
+  back:['Show me a customer I have heard of.','One honest review from someone in my situation.'],
+  added:'the new customer story',
+  was:'saw no proof',
+  go:['proof','about','home'],
+  link:['proof','about']},
+ start:{
+  n:'How do I start?',
+  need:'a clear way to start',
+  reason:'No clear next step',
+  advice:['Make the first step obvious','Use one main button that says what happens next.'],
+  ok:['I see where to start.','Found the button.'],
+  bad:['Where do I click?','Now what?'],
+  want:['I had already half decided. I just needed to know how to begin.','I was looking for the button, honestly.','I wanted to get going without talking to anyone.'],
+  feel:['I was ready, and then I was stuck.','I should not have to look for the next step.'],
+  saw:['The {t} button was easy to find.'],
+  noun:'a clear button to begin',
+  ask:['One big button that says what happens next.'],
+  back:['Send me the link that starts it. Just that.','Reply to me with the first step.'],
+  added:'the new main button',
+  was:'could not see the next step',
+  go:['signup','pricing','product','home'],
+  link:['signup']},
+ contact:q('Who do I talk to?','Could not see how to reach anyone',['Make it easy to reach a person','Show a phone number, email or chat in the header and the footer.'],['Good, there is someone to call.','They can be reached.'],['Who runs this?','Is there a number to call?'],['I check who is behind a website before I trust it.','I look for a phone number or an email first.','If something goes wrong, I want to know who to call.'],['If I cannot reach anyone, I do not go further.','It felt like nobody was home.'],'a phone number, email or address',['A phone number or email I can see without hunting.','Tell me who runs this and where you are.'],['Reply to one question from me and I will look again.','Show me a real person I can write to.'],'the new contact line','could not see who to contact',{go:['signup','about','home'],link:['signup','about'],foot:true}),
+ policy:q('What are the rules?','Could not find the refund or privacy rules',['Put your policies where people can see them','Link refund, cancellation, privacy and terms near the main button, not only at the very bottom.'],['The rules are there. Good.','Okay, they have a policy.'],['What about refunds?','Where are the terms?'],['I read the refund and cancellation rules before I commit.','I wanted to know what happens if I change my mind.','I look for the terms and the privacy page. Habit.'],['I do not agree to rules I cannot see.','If it is hard to find, I expect the worst.'],'a refund, cancellation or privacy policy',['One line on refunds near the button, with a link to the full policy.','Put the policy links where I can see them.'],['Send me the refund rule in one sentence.','Show me the policy before I have to pay.'],'the new policy line','could not find the rules',{go:['returns','pricing','signup','home'],link:['returns'],foot:true}),
+ payment:q('How do I pay, and is it safe?','Not sure how to pay safely',['Show how people can pay','Name the payment options and say that payment is secure, close to the buy button.'],['I can pay the way I like.','Payment looks normal.'],['Can I pay cash on delivery?','Is it safe to pay here?'],['I look for my usual way to pay before I choose anything.','I am careful about where I enter my card.','I wanted to know how I could pay.'],['I was not sure about paying here.','I do not want to find out at the last step.'],'how to pay',['List the ways to pay near the price.','Tell me the payment is secure, and who handles it.'],['Let me pay on delivery the first time.','Show the payment options before checkout.'],'the new payment line','was not sure about paying',{go:['product','pricing','returns','home'],link:['product','pricing'],img:true}),
+ clarity:q('Is this easy to read?','Hard work to read',['Make it easier to read','Short sections, plain words and headings that say what is below.'],['Easy to follow.','I can skim this.'],['This is hard work.','Too much going on.'],['I skim. If I can follow it quickly, I stay.','I give a page a few seconds to make sense.'],['I got tired before I got to the point.','I should not have to work this hard.'],'short, plain sections',['Shorter sections with plain headings.','Cut it down until I can skim it.'],['Send me the short version.','Show me the three things that matter.'],'the new short version','got tired of reading',{go:['home'],link:[]})};
+// Reasons to leave that are not questions.
+export const moods={
+ jargon:{
+  reason:'Too much jargon',
+  advice:['Replace the buzzwords','Use the words a customer would say out loud. Easier copy goes with higher conversion in Unbounce\'s data.'],
+  bad:['In plain words, please.','Buzzword alert.'],
+  feel:['I stopped taking it in.','Nobody I know talks like that.','It sounded like a company talking to other companies.'],
+  ask:['Write it the way you would say it.','Drop the big words.'],
+  back:['Rewrite it in plain words and I will give it another minute.','A short note from a real person, not a brochure.'],
+  was:'got tired of the big words'},
+ long:{
+  reason:'Too much to read',
+  advice:['Cut the longest sections','People read about a fifth of the words. Keep one idea per section.'],
+  bad:['Not reading all that.','Is this an essay?'],
+  feel:['I skimmed, lost the thread and left.','I was not going to read all that.','There may be a good point in there. I did not hunt for it.'],
+  ask:['Half the words, and a heading I can skim.','One point per section.'],
+  back:['Send me the short version.','A one-minute summary I can read on my phone.'],
+  was:'did not want to read all that'},
+ same:{
+  reason:'Looked the same as rivals',
+  advice:['Say how you are different','Add one line that a rival could not copy, with proof.'],
+  bad:['Looks like all the others.','How is this different?'],
+  feel:['I could not tell my team why this one and not the others.','The other two tabs felt the same.'],
+  ask:['One thing you do that the others do not.','Tell me who you are not for.'],
+  back:['Show me the one thing the others cannot do.','Send me an honest comparison, weak points included.'],
+  was:'could not tell you apart from the others'},
+ busy:{
+  reason:'Was only looking',
+  bad:['Not today.','Just looking.','Phone is ringing.','Maybe some other day.'],
+  feel:['Nothing was wrong. I was never going to buy today.','I was passing the time. Do not read too much into it.','Then my phone rang.','Nice enough. I forgot about it a minute later.','I open a lot of tabs. This was one of them.','I was curious, that is all.','Right thing, wrong day.','I do not need one right now.'],
+  back:['Remind me once, in a month.','Make me laugh on social media and I might click.','If I ever need one, I hope I remember your name.','Nothing to fix. Catch me on a better day.']}};
+
+// The 50 common visitors: people who could land on any website. The split is our GUESS, with price and proof first (see RESEARCH.md).
+export const commonAsk=[['price',14],['proof',11],['policy',8],['contact',6],['payment',4],['start',4],['clarity',3]];
+export const commonWho=['Student','Office worker','Freelancer','Parent','Shop owner','Teacher','Retired banker','Nurse','Engineer','Writer','Homemaker','Manager'];
+export const commonWhy=['A friend sent the link.','Saw it on social media.','Searching for something like this.','Clicked an ad.','Comparing a few options.','Read about it this morning.','Heard the name at work.','Has ten minutes to spare.'];

@@ -9,12 +9,36 @@ Updated 16 December 2026. Each finding was checked on the source page itself, no
 | The risk of leaving is highest in the first 10 seconds and flattens after about 30. Based on 2 billion page visits. | [NN/g on Microsoft Research](https://www.nngroup.com/articles/how-long-do-users-stay-on-web-pages/) | Each visit follows a falling-risk curve. A weak first screen costs the most people. |
 | 57% of viewing time goes to the first screen, 74% to the first two. | [NN/g, 2018](https://www.nngroup.com/articles/scrolling-and-attention/) | Few people scroll past the third screen. Answers placed lower are often missed. |
 | People read about 20% of the words, 28% at most. | [NN/g, 2008](https://www.nngroup.com/articles/how-little-do-users-read/) | Each person reads a small share of the text. Long sections raise the risk of leaving. |
-| Price is the first thing people look for, and they leave sites that hide it. | [NN/g, 2013](https://www.nngroup.com/articles/show-price/) | Price is the most common deciding question (27 of 100). |
+| Price is the first thing people look for, and they leave sites that hide it. | [NN/g, 2013](https://www.nngroup.com/articles/show-price/) | Price is the most common question among the 50 common visitors (14 of 50). |
 | 42% of US shoppers abandoned a cart because they were only browsing. 19% did not trust the site with their card. | [Baymard, 2026](https://baymard.com/blog/cart-abandonment-rate) | 42 of 100 are just looking. Their exits are not blamed on the website. |
 | Software pages at a 5th to 7th grade reading level converted at 12.9%; professional-level pages at 2.1%. Median 3.8%. | [Unbounce](https://unbounce.com/conversion-benchmark-report/saas-conversion-rate/) | Hard words and jargon raise the risk of leaving. |
 | 64% of B2B buyers found vendors hard to tell apart from their websites. | [Wynter, 2026, 100 people](https://wynter.com/research/b2b-vendor-differentiation-survey) | People comparing options can leave because the site looks like its rivals. |
-| 97% of consumers read reviews for local businesses. | [BrightLocal, 2026](https://www.brightlocal.com/research/local-consumer-review-survey/) | Proof is the second most common deciding question (20 of 100). |
+| 97% of consumers read reviews for local businesses. | [BrightLocal, 2026](https://www.brightlocal.com/research/local-consumer-review-survey/) | Proof is the second most common question among the 50 common visitors (11 of 50). |
 | AI-simulated users were too cooperative and positive compared with 451 real people. | [Zhou and others, 2026](https://arxiv.org/abs/2603.11245) | Decisions come from rules and chance, not from a chatbot being polite. |
+
+## Who the 100 are: 50 common and 50 domain visitors
+
+Every website gets two halves. Each half has the same mix: 4 ready to buy, 12 comparing, 13 researching and 21 just looking.
+
+- **50 common visitors** check what every website needs: what it is, price, proof, contact, policies, payment, a clear next step, and whether it is easy to read. Payment is skipped if a site sells nothing, and those people move to the other checks.
+- **50 domain visitors** come from one pack that matches the website, such as clothing, ayurveda or software.
+
+**The numbers of people per question are our GUESS.** Research tells us which questions matter and sometimes which come first. It does not give us a split of 50 people. These are the sources we opened and read on 17 December 2026:
+
+| Pack | What the source says | Source | What we did |
+|---|---|---|---|
+| Clothing | Of 212 US shoppers who returned clothes bought online, 69.8% gave size or fit as a reason, 27.8% material quality and 24.5% colour. The report was made with a sizing company. | [Coresight Research, 2026](https://s3.alvanon.com/attachments/2adac6dd-81b6-4aec-a3da-272295fb9b4e_Shifting_the_Size_and_Fit_Paradigm--Coresight_Research.pdf) | Size chart, fit and size exchange are the biggest group, then fabric, then colour |
+| Every shop | Leaving out people who were only browsing, carts were abandoned for extra costs (40%), slow delivery (20%), not trusting the site with a card (19%), returns policy (13%) and too few ways to pay (9%). | [Baymard, 2026](https://baymard.com/blog/cart-abandonment-rate) | Delivery and returns are in every shop pack, payment is a common check |
+| Home | Written dimensions (49%) and dimension images (42%) were among the most essential content for judging if furniture will fit. | [Baymard, 2026](https://baymard.com/research-articles/furniture-and-home-decor-quantitative-ux-insights-2026) | Dimensions is the top question |
+| Jewellery | 79% of people said they look for a hallmark when buying gold jewellery. 59% had limited or low trust in their jeweller. | [LocalCircles](https://www.localcircles.com/a/press/page/hallmarking-survey) | Purity and hallmark come first |
+| Supplements | 34% trust most supplement brands. Transparent testing and certifications drive trust for 41%. A survey paid for by a supplement brand. | [NOW survey, 2026](https://www.nutritionaloutlook.com/view/now-survey-reports-gap-daily-supplement-use-consumer-trust-brands) | Independent testing is the second question |
+| Handicrafts | Of people who had bought handmade, 81% chose it because items are unique and 51% liked supporting small businesses. Old: 2016. | [AYTM, 2016](https://aytm.com/post/handmade-shopping-survey) | Who made it, and is it handmade, come first |
+| Ayurveda | Only 47% of 258 package inserts gave the quantity of the ingredients, and 18% the dose. This is about paper inserts, not websites. | [Study in PubMed Central](https://pmc.ncbi.nlm.nih.gov/articles/PMC5041383) | Ingredients with quantities, then how to take it |
+| Software | 86% require a security check before buying, and 82% say it matters that software works with the tools they have. | [G2, 2023](https://research.g2.com/hubfs/Buyer-Behavior-Report-2023.pdf) | Integrations and data security are in the pack |
+
+**No source opened, so the questions and weights are a GUESS:** beauty, footwear and bags, food, baby and kids, electronics, pet care, money, education, services, General shop and General. The questions in these packs came from the project brief.
+
+The app only reports whether something was visible in the text. "I did not find a licence number" is not a statement about the law, and not a claim that the number does not exist. Answers that are often printed inside pictures, such as size charts, labels and hallmarks, are never marked "Not found". They show as "Unclear".
 
 ## Which five pages we open
 
@@ -68,7 +92,7 @@ Claude judged the meaning by eye, so treat these as estimates. The mistakes foun
 ## What is still a guess
 
 - The split between ready, comparing and researching people
-- How many people have each deciding question
+- How many people have each deciding question, in the common half and in every pack
 - How strongly each problem pushes people away
 - The signup chances. These were set so typical sites land near published conversion rates, so a realistic-looking score does not prove the model is right.
 

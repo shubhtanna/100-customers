@@ -1,0 +1,200 @@
+{
+ "signed": 1,
+ "later": 31,
+ "left": 68,
+ "why": {
+  "busy": 28,
+  "contact": 6,
+  "proof": 18,
+  "fit": 5,
+  "payment": 3,
+  "policy": 1,
+  "same": 7
+ },
+ "fixes": [
+  [
+   "proof",
+   11,
+   48
+  ],
+  [
+   "same",
+   7,
+   7
+  ],
+  [
+   "contact",
+   5,
+   6
+  ]
+ ],
+ "found": {
+  "what": [
+   "yes",
+   100,
+   "Hot chai for your office in 12 minutes"
+  ],
+  "price": [
+   "yes",
+   76,
+   "₹49 per cup."
+  ],
+  "proof": [
+   "no",
+   0,
+   ""
+  ],
+  "policy": [
+   "yes",
+   40,
+   "Cancel any time"
+  ],
+  "contact": [
+   "no",
+   0,
+   ""
+  ],
+  "payment": [
+   "part",
+   0,
+   ""
+  ],
+  "start": [
+   "yes",
+   88,
+   "Order now"
+  ],
+  "clarity": [
+   "yes",
+   94,
+   ""
+  ],
+  "value": [
+   "yes",
+   67,
+   "Hot chai for your office in 12 minutes"
+  ],
+  "fit": [
+   "yes",
+   27,
+   "For small teams in Gurugram."
+  ],
+  "how": [
+   "yes",
+   57,
+   "How it works"
+  ]
+ },
+ "label": "a general website",
+ "visitors": [
+  "Riya | Homemaker | price | left/busy | 7s",
+  "Arjun | Teacher | clarity | later/proof | 16s",
+  "Meera | Manager | value | later/proof | 16s",
+  "Kabir | Student | contact | left/contact | 13s",
+  "Ananya | Writer | start | left/busy | 12s",
+  "Dev | Parent | proof | left/proof | 13s",
+  "Ishaan | Parent | how | left/busy | 13s",
+  "Tara | Manager | price | later/proof | 15s",
+  "Rohan | Manager | fit | later/proof | 15s",
+  "Zoya | Student | start | left/busy | 9s",
+  "Nikhil | Student | contact | left/contact | 17s",
+  "Priya | Designer | value | later/proof | 16s",
+  "Vikram | Student | start | left/busy | 13s",
+  "Sana | Homemaker | proof | left/proof | 13s",
+  "Aditya | Teacher | price | left/busy | 4s",
+  "Neha | Engineer | start | later/proof | 17s",
+  "Farhan | Designer | how | later/proof | 15s",
+  "Kavya | Parent | fit | left/fit | 13s",
+  "Manav | Office worker | policy | later/proof | 14s",
+  "Diya | Retired banker | value | later/proof | 15s",
+  "Maya | Retired banker | proof | left/proof | 16s",
+  "Omar | Student | proof | left/proof | 6s",
+  "Lucia | Writer | price | left/busy | 13s",
+  "Ken | Founder | how | later/proof | 11s",
+  "Amara | Retired banker | fit | left/fit | 8s",
+  "Jonas | Shop owner | payment | left/payment | 14s",
+  "Mei | Engineer | policy | left/policy | 4s",
+  "Sofia | Shop owner | value | left/same | 16s",
+  "Tariq | Writer | proof | left/proof | 15s",
+  "Elena | Office worker | proof | left/proof | 16s",
+  "Samir | Shop owner | how | left/same | 10s",
+  "Pooja | Manager | fit | later/proof | 10s",
+  "Harsh | Retired banker | price | later/proof | 16s",
+  "Nisha | Parent | payment | left/payment | 14s",
+  "Yash | Parent | value | left/busy | 4s",
+  "Leela | Shop owner | proof | left/proof | 4s",
+  "Imran | Shop owner | policy | left/same | 13s",
+  "Gauri | Teacher | proof | left/proof | 15s",
+  "Varun | Retired banker | price | later/proof | 7s",
+  "Aisha | Office worker | how | left/busy | 10s",
+  "Chloe | Nurse | contact | left/contact | 10s",
+  "Mateo | Designer | fit | left/fit | 16s",
+  "Hana | Engineer | value | later/proof | 12s",
+  "Felix | Office worker | proof | left/proof | 14s",
+  "Noor | Office worker | policy | later/proof | 16s",
+  "Pablo | Manager | price | left/same | 12s",
+  "Ines | Teacher | fit | later/proof | 12s",
+  "Raj | Student | value | later/proof | 11s",
+  "Simran | Manager | clarity | left/busy | 13s",
+  "Kiran | Retired banker | start | left/busy | 10s",
+  "Riya K. | Shop owner | contact | left/contact | 9s",
+  "Arjun S. | Office worker | how | left/busy | 12s",
+  "Meera M. | Writer | proof | left/proof | 12s",
+  "Kabir B. | Student | price | left/same | 11s",
+  "Ananya T. | Manager | fit | left/busy | 9s",
+  "Dev R. | Engineer | clarity | left/busy | 9s",
+  "Ishaan D. | Office worker | value | later/proof | 10s",
+  "Tara P. | Homemaker | contact | left/contact | 13s",
+  "Rohan L. | Student | proof | left/proof | 14s",
+  "Zoya N. | Teacher | start | left/busy | 5s",
+  "Nikhil K. | Shop owner | how | left/busy | 10s",
+  "Priya S. | Writer | fit | left/fit | 15s",
+  "Vikram M. | Writer | price | left/busy | 5s",
+  "Sana B. | Student | value | left/same | 15s",
+  "Aditya T. | Freelancer | start | left/busy | 10s",
+  "Neha R. | Student | policy | left/busy | 12s",
+  "Farhan D. | Office worker | start | later/proof | 17s",
+  "Kavya P. | Teacher | proof | left/proof | 12s",
+  "Manav L. | Parent | price | later/proof | 10s",
+  "Diya N. | Retired banker | how | later/proof | 14s",
+  "Maya K. | Designer | fit | left/busy | 10s",
+  "Omar S. | Retired banker | start | left/busy | 10s",
+  "Lucia M. | Engineer | value | later/proof | 12s",
+  "Ken B. | Manager | policy | left/busy | 3s",
+  "Amara T. | Retired banker | proof | left/proof | 13s",
+  "Jonas R. | Writer | proof | left/proof | 16s",
+  "Mei D. | Shop owner | price | later/proof | 13s",
+  "Sofia P. | Teacher | how | left/busy | 9s",
+  "Tariq L. | Teacher | payment | left/busy | 3s",
+  "Elena N. | Shop owner | fit | left/fit | 15s",
+  "Samir K. | Nurse | policy | left/same | 15s",
+  "Pooja S. | Writer | proof | left/proof | 17s",
+  "Harsh M. | Shop owner | value | signed/yes | 13s",
+  "Nisha B. | Writer | proof | left/proof | 6s",
+  "Yash T. | Shop owner | how | later/proof | 13s",
+  "Leela R. | Writer | price | left/busy | 12s",
+  "Imran D. | Shop owner | fit | left/busy | 4s",
+  "Gauri P. | Manager | value | later/proof | 14s",
+  "Varun L. | Writer | payment | left/payment | 15s",
+  "Aisha N. | Student | proof | left/proof | 14s",
+  "Chloe K. | Nurse | policy | later/price | 12s",
+  "Mateo S. | Founder | how | later/proof | 9s",
+  "Hana M. | Student | price | left/busy | 15s",
+  "Felix B. | Freelancer | price | later/proof | 9s",
+  "Noor T. | Engineer | value | later/proof | 17s",
+  "Pablo R. | Student | value | later/proof | 13s",
+  "Ines D. | Office worker | contact | left/contact | 15s",
+  "Raj P. | Nurse | proof | left/proof | 9s",
+  "Simran L. | Parent | how | later/proof | 14s",
+  "Kiran N. | Office worker | fit | left/busy | 10s"
+ ],
+ "said": [
+  "I saw \"₹49 per cup.\". Right thing, wrong day.",
+  "The \"Order now\" button was easy to find. I do not need one right now.",
+  "I was looking for a demo or a few simple steps. I found \"Step 1: tell us how many people\". I did not find a customer or a review on the homepage. I need to show it to someone else first.",
+  "I wanted to know what would actually get better for me. I liked the line \"Hot chai for your office in 12 minutes\". I did not find a customer or a review on the homepage. It is on my shortlist.",
+  "My question was simple: is this for a writer? I noticed the price: \"₹49 per cup.\". What I saw was \"For small teams in Gurugram.\". I am a writer. Maybe it is for me. I should not have to guess.",
+  "I found \"Step 1: tell us how many people\". I was curious, that is all.",
+  "I was looking for a demo or a few simple steps. I found \"How it works\". I looked on the homepage and did not find a customer or a review. I need to show it to someone else first."
+ ]
+}

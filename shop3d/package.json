@@ -4,7 +4,8 @@
   "description": "100 simulated customers walk through your website in 3D and tell you why they leave.",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test test/*.test.mjs"
   },
   "type": "commonjs",
   "dependencies": {
