@@ -74,11 +74,11 @@ export const CAT={
  supplements:{all:{thirdparty:.4,genuine:.35},src:['ps']}};
 const grade=s=>SOURCES[s]?.g;
 // Shoppers whose role says who they are (retired, student...) are placed by it. Everyone else is dealt from the mix,
-// or, when the founder says who their customers are, mostly from that group (7 in 10; real audiences are never one group only).
+// or, when the founder says who their customers are, mostly from that group (about 3 in 4; real audiences are never one group only).
 const FROM=[[/retired|grandparent|retiree|pension/i,'b'],[/student|hostel|college|first[- ]salary|first job|intern/i,'z'],[/new (?:mother|parent)|first-time parent|newly married|expecting|toddler|twins|mother|father|parent/i,'m'],[/banker|army|manager|owner/i,'x']];
 export const roleAge=t=>FROM.find(([re])=>re.test(t))?.[1]||'';
 export function ageOf(p,tgt){const t=(p.who||'')+' '+(p.because||'');let id=roleAge(t);
- if(!id&&tgt&&(p.id*53+17)%10<7)id=tgt;
+ if(!id&&tgt&&(p.id*53+17)%10<8)id=tgt;
  if(!id){const L=AGES.filter(a=>a.id!=tgt||!tgt),tot=L.reduce((a,x)=>a+x.w,0);let at=(p.id*37+11)%tot;for(const a of L){if(at<a.w){id=a.id;break}at-=a.w}}
  const A=AGES.find(x=>x.id==id),span=A.age[1]-A.age[0]+1;return{...A,years:A.age[0]+((p.id*29+7)%span)}}
 // Add what this kind of person needs on top of what their own story already asks for.
