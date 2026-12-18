@@ -54,17 +54,17 @@ export function persona(P,X,commonWho,commonWhy,A){const T=A?.target||{},aud=T.s
   if(p.due&&p.due[1]<15)add('delivery',p.due[1]<8?.85:.6);add('price',p.ti==3?.35:.6);add('proof',.16+p.care*.55);add('returns',.15+p.care*.25);p.needs=N;
   p.minor={};const rest=keys.filter(q=>!N[q]);for(const q of rest)p.minor[q]=.2/rest.length;
   const life=(STAGE.find(x=>x[0].test(p.who))||STAGE.find(x=>x[0].test(p.because))||[])[1];p.stage=life||''});
- name(P,aud);
+ name(P,aud);P.forEach(p=>p.wish=want(p,cat));
  // Who they are (age, generation, gender) changes what they need to see. The table and its sources are in segments.js.
  P.forEach(p=>{const first=p.name.split(' ')[0],sex=GIFT.test(p.who+' '+p.because)||p.forOther?'':MEN.includes(first)?'M':WOMEN.includes(first)?'F':'',s=segment(p,X.keys,sex,k.id,T.age);
   for(const q in s.add)if(q!=p.q){p.needs[q]=Math.max(p.needs[q]||0,clamp((p.needs[q]||0)+s.add[q]*.5,0,.6));delete p.minor[q]}
   p.care=clamp(p.care+s.care);p.thrift=clamp(p.thrift+s.thrift)});
- P.forEach(p=>p.wish=want(p,cat))}
+ }
 // A name that fits the role. In a shop for women or men, most shoppers buy for themselves and a few buy for someone else.
 function name(P,aud){const n={M:0,F:0},used={};P.forEach((p,i)=>{const g=FEM.test(p.who)?'F':MASC.test(p.who)?'M':GIFT.test(p.who+' '+p.because)?'':aud=='women'?'F':aud=='men'?'M':'';p.forOther=aud!='all'&&!GIFT.test(p.who)&&(aud=='women'?'M':'F')==(g||(MEN.includes(p.name.split(' ')[0])?'M':'F'))&&!FEM.test(p.who);
   const had=p.name.split(' ')[0],is=MEN.includes(had)?'M':WOMEN.includes(had)?'F':'';let f=had;if(g&&is!=g)f=(g=='M'?MEN:WOMEN)[(n[g]++*7+3)%(g=='M'?MEN:WOMEN).length];used[f]=(used[f]||0)+1;p.name=f+(used[f]==1?'':' '+'KSMBTRDPLNAGHJVC'[(used[f]-2)%16]+'.')})}
 // The product that caught their eye: words from their story first, then their budget, then simply something different from the next person.
-function want(p,cat){const first=p.name.split(' ')[0],skip=GIFT.test(p.who+' '+p.because)||p.forOther?null:MEN.includes(first)?/\b(?:for (?:women|her|girls)|women'?s?|ladies|kurti|saree|lehenga)\b/i:WOMEN.includes(first)?/\b(?:for (?:men|him|boys)|men'?s?|beard)\b/i:null;if(skip){const L=cat.filter(x=>!skip.test(x.n));if(L.length>2)cat=L}if(!cat.length)return null;const L=[...cat].sort((a,b)=>a.amt-b.amt),text=(p.who+' '+p.because).toLowerCase(),words=text.match(/[a-z]{4,}/g)||[],at=x=>words.filter(w=>x.n.toLowerCase().includes(w.replace(/s$/,''))).length;const hit=L.filter(x=>at(x)>0&&!/^(?:with|from|this|that)$/.test(x.n)),pool=hit.length>1?hit:p.thrift>.55?L.slice(0,Math.max(3,Math.ceil(L.length*.35))):p.ti==0&&p.thrift<.3?L.slice(Math.floor(L.length*.3)):L;return pool[(p.id*13+5)%pool.length]}
+function want(p,cat){const first=p.name.split(' ')[0],skip=GIFT.test(p.who+' '+p.because)||p.forOther?null:MEN.includes(first)?/\b(?:for (?:women|her|girls)|women'?s?|ladies|kurtis?|sarees?|lehengas?|dupattas?|blouses?|bras?|lingerie|dress(?:es)?|skirts?|anarkalis?|maxi)\b/i:WOMEN.includes(first)?/\b(?:for (?:men|him|boys)|men'?s?|beard|boxers?|briefs?|trunks?)\b/i:null;if(skip){const L=cat.filter(x=>!skip.test(x.n));if(L.length>2)cat=L;else if(cat.length>=4&&cat.length-L.length>=cat.length*.7)p.forOther=true}if(!cat.length)return null;const L=[...cat].sort((a,b)=>a.amt-b.amt),text=(p.who+' '+p.because).toLowerCase(),words=text.match(/[a-z]{4,}/g)||[],at=x=>words.filter(w=>x.n.toLowerCase().includes(w.replace(/s$/,''))).length;const hit=L.filter(x=>at(x)>0&&!/^(?:with|from|this|that)$/.test(x.n)),pool=hit.length>1?hit:p.thrift>.55?L.slice(0,Math.max(3,Math.ceil(L.length*.35))):p.ti==0&&p.thrift<.3?L.slice(Math.floor(L.length*.3)):L;return pool[(p.id*13+5)%pool.length]}
 
 /* ---------- is it clear what this shop sells? ---------- */
 // Judged the way a person does: by the words, the menu, the products and the prices on the first screens, not by the headline alone.

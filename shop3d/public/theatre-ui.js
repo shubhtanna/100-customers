@@ -39,6 +39,7 @@ export function theatreUI(o){
   <div class="th-body">
   <div class="th-who">${face(c)}<div><h3>${esc(c.name)}</h3><p>${c.years?esc(c.years+', '+c.gen)+' &middot; ':''}${esc(c.who)} &middot; ${TYPES[c.ti].n}</p></div></div>
   <p class="th-story">${esc(c.because)}${c.wish?` Came for <b>${esc(c.wish.n)}</b> at ${esc(c.wish.price)}.`:''}</p>
+  ${(()=>{const own=(x.list||[]).find(l=>l.q==c.q),st=own?{ok:'answered',part:'only partly answered',miss:'not answered',bad:'answered, but the answer did not work for them'}[own.st]:'',other=v.out!='signed'&&!v.kind&&v.why&&v.why!=c.q&&o.REASON[v.why],extra=c.seg?.add?.includes(v.why)||c.seg?.add?.includes({norefund:'returns',shipcost:'delivery',late:'delivery',noreviews:'proof',lowrating:'proof',nocod:'payment'}[v.why]);return o.QS[c.q]?`<p class="th-ask"><b>Came to find out:</b> ${esc(o.QS[c.q].n)}${st?` <span>(${st})</span>`:''}${other?`<br><b>${v.out=='left'?'Left because':'Still stopped by'}:</b> ${esc(o.REASON[v.why])}${extra?` <span>(this matters more to ${esc(c.gen)} shoppers)</span>`:''}`:''}</p>`:''})()}
   ${changed?`<p class="th-changed">${esc(changed)}</p>`:''}
   <blockquote>${esc(quote(c))}</blockquote>
   <div id="th-proof">${proof(c,d)}</div>

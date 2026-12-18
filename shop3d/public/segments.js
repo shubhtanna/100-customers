@@ -84,7 +84,7 @@ export function ageOf(p,tgt){const t=(p.who||'')+' '+(p.because||'');let id=role
 // Add what this kind of person needs on top of what their own story already asks for.
 export function segment(p,keys,sex,cat,tgt){const A=ageOf(p,tgt),S=sex&&SEXES[sex],C=CAT[cat]||{},add={};
  for(const src of[A.need,S?.need||{},C.all||{},C[A.id]||{},sex&&C[sex]||{}])for(const q in src)if(keys.includes(q)&&q!='what')add[q]=(add[q]||0)+src[q];
- p.gen=A.label;p.years=A.years;p.seg={age:A.id,sex:sex||'',why:[A.why,S?.why].filter(Boolean),src:[...new Set([...A.src,...(S?.src||[]),...(C.src||[])])].filter(s=>grade(s)=='A'||grade(s)=='B')};
+ p.gen=A.label;p.years=A.years;p.seg={age:A.id,sex:sex||'',add:Object.keys(add).filter(q=>add[q]>=.2),why:[A.why,S?.why].filter(Boolean),src:[...new Set([...A.src,...(S?.src||[]),...(C.src||[])])].filter(s=>grade(s)=='A'||grade(s)=='B')};
  return{add,care:A.care,thrift:A.thrift}}
 // The crowd, split into the groups a founder thinks in: generation and gender. Gift buyers are their own group.
 export function groups(P,V){const G={};P.forEach((c,i)=>{if(!c.seg)return;const k=c.seg.age+'|'+(c.seg.sex||'g'),g=G[k]||(G[k]={age:c.seg.age,sex:c.seg.sex||'g',n:0,signed:0,later:0,left:0,why:{},open:{},src:new Set()}),v=V[i];g.n++;g[v.out=='signed'?'signed':v.out=='later'?'later':'left']++;
