@@ -1,7 +1,7 @@
 // How one shopper decides in a D2C store.
 // 1. Their role and story decide what they must know. 2. They read what the shop really says. 3. They judge it for themselves.
 // Nobody leaves by chance: every exit points at a missing answer or a promise that does not work for that person.
-import {days} from './terms.js';import {level,wanted,aboutProduct} from './depth.js';import {segment,roleAge} from './segments.js';
+import {days} from './terms.js';import {level,wanted,aboutProduct} from './depth.js';import {segment,roleAge,noReturnsNormal} from './segments.js';
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 
 /* ---------- what a story tells us ---------- */
@@ -57,7 +57,11 @@ export function persona(P,X,commonWho,commonWhy,A){const T=A?.target||{},aud=T.s
  name(P,aud);P.forEach(p=>p.wish=want(p,cat));
  // Who they are (age, generation, gender) changes what they need to see. The table and its sources are in segments.js.
  P.forEach(p=>{const first=p.name.split(' ')[0],sex=GIFT.test(p.who+' '+p.because)||p.forOther?'':MEN.includes(first)?'M':WOMEN.includes(first)?'F':'',s=segment(p,X.keys,sex,k.id,T.age);
-  for(const q in s.add)if(q!=p.q){p.needs[q]=Math.max(p.needs[q]||0,clamp((p.needs[q]||0)+s.add[q]*.5,0,.6));delete p.minor[q]}
+  // the base worries (price, reviews, returns, payment) are not the same size for everyone: scale them by age and gender first
+  for(const q of['price','proof','returns','payment'])if(p.needs[q]&&q!=p.q)p.needs[q]=clamp(p.needs[q]*(s.scale[q]||1)*(s.sexScale[q]||1),0,.9);
+  for(const q in s.add)if(q!=p.q){p.needs[q]=Math.max(p.needs[q]||0,clamp((p.needs[q]||0)+s.add[q]*.6,0,.65));delete p.minor[q]}
+  // food, supplements, innerwear: nobody comes to these for the return policy
+  p.noReturns=noReturnsNormal(k.id,p.wish?.n);if(p.noReturns&&p.q!='returns'&&p.needs.returns)p.needs.returns*=.45
   p.care=clamp(p.care+s.care);p.thrift=clamp(p.thrift+s.thrift)});
  }
 // A name that fits the role. In a shop for women or men, most shoppers buy for themselves and a few buy for someone else.
@@ -79,10 +83,12 @@ export function judge(q,c,A,know){const T=A.terms,k=know[q],got=k&&k.s>=.5&&!k.o
  const picky=(c.needs[q]||0)>=.8||c.care>.5&&(c.needs[q]||0)>=.3,lv=k?level(q,k.t):0,good=f=>lv>=3||!picky&&lv>=2||k.pic?ok(f):{st:'part',f,vague:lv==2,label:lv<2};
  const unsure=()=>k&&k.s>=.3?part(k):A.maybe[q]?part(null):{st:'miss'};
  if(q=='delivery'){const d=seen(T.delivery),box=seen(T.pin);if(c.due&&c.due[1]<15){if(d&&d.hi<=c.due[1])return ok(d);if(box)return ok(box);if(d)return d.lo>=c.due[1]?bad('late',d):part(d);const s=seen(T.dispatch);if(s)return part(s);return got?part(k):unsure()}if(d||box)return ok(d||box);return got?good(k):unsure()}
- if(q=='returns'||q=='policy'){const n=seen(T.noBack);if(n)return bad('norefund',n);const x=seen(T.credit);if(x&&c.care>.45)return bad('norefund',x);const o=seen(T.onlyDamaged);if(o&&q=='returns')return c.care>.55?bad('norefund',o):part(o);const b=seen(T.back);if(b)return b.days<3&&q=='returns'?part(b):ok(b);const y=seen(T.refunds);if(y)return ok(y);if(!got&&know['@'+A.rules]!==undefined)return part(null);return got?ok(k):unsure()}
+ if(q=='returns'||q=='policy'){const R=c.needs.returns||0,o=seen(T.onlyDamaged),n=seen(T.noBack);if(c.noReturns){if(o)return ok(o);if(n)return c.care>.6&&R>=.3?part(n):ok(n)}if(n)return bad('norefund',n);const x=seen(T.credit);if(x&&(R>=.45||c.thrift>.6))return bad('norefund',x);if(o&&q=='returns')return R>=.5?bad('norefund',o):part(o);const b=seen(T.back);if(b)return b.days<3&&q=='returns'?part(b):ok(b);const y=seen(T.refunds);if(y)return ok(y);if(!got&&know['@'+A.rules]!==undefined)return part(null);return got?ok(k):unsure()}
  if(q=='sizeswap'||q=='shoeswap'){const n=seen(T.noBack);if(n&&!got)return bad('norefund',n);return got?ok(k):seen(T.back)?ok(T.back):know['@'+A.rules]!==undefined?part(null):unsure()}
- if(q=='proof'){const r=seen(T.rating);if(got&&/^[★☆⭐\s]+$/.test(k.t))return part(k);if(r){if(r.v&&r.v<3.7&&(r.n||0)>4)return r.v<3.3||c.care>.5?bad('lowrating',r):part(r);if((r.n||0)>4||r.v>=3.9&&r.n===null)return ok(r)}if(got&&k.s>=.7)return ok(k);const n=seen(T.noReviews);if(n)return T.ratedElsewhere||c.care<.5?part(n):bad('noreviews',n);if(r)return part(r);const box=seen(T.reviewBox);return got?ok(k):box?part(box):unsure()}
- if(q=='payment'){const n=seen(T.noCod);if(n&&c.care>.35)return bad('nocod',n);const y=seen(T.cod);if(y)return ok(y);return got?good(k):unsure()}
+ if(q=='proof'){const r=seen(T.rating);if(got&&/^[★☆⭐\s]+$/.test(k.t))return part(k);if(r){if(r.v&&r.v<3.7&&(r.n||0)>4)return r.v<3.3||c.care>.5?bad('lowrating',r):part(r);if((r.n||0)>4||r.v>=3.9&&r.n===null)return ok(r)}if(got&&k.s>=.7)return ok(k);const n=seen(T.noReviews);if(n)return T.ratedElsewhere||(c.needs.proof||0)<.55?part(n):bad('noreviews',n);if(r)return part(r);const box=seen(T.reviewBox);if(got)return ok(k);if(box)return part(box);
+  // nothing about reviews at all on the pages we read: review widgets often load late, so only people for whom reviews decide it walk out over silence
+  const u=unsure();return u.st=='miss'&&c.q!='proof'&&(c.needs.proof||0)<.7?{st:'part',f:null,quiet:true}:u}
+ if(q=='payment'){const n=seen(T.noCod);if(n&&((c.needs.payment||0)>=.3||c.thrift>.65))return bad('nocod',n);const y=seen(T.cod);if(y)return ok(y);return got?good(k):unsure()}
  if(q=='price'){const w=c.wish&&know['@'+c.wish.pg]!==undefined?c.wish:null;if(w)return ok({t:w.price,pg:w.pg,si:w.si,s:1});const p=seen(T.price);if(p)return ok(p);return got?ok(k):unsure()}
  // an answer in the brand story or the reviews is not where a shopper looks for a product detail
  if(got&&aboutProduct(q)&&!A.solo&&/^(?:home|about)$/.test(A.pages[k.pg]?.kind)&&!k.pic)return{st:'part',f:k,place:true};

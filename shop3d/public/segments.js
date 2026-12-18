@@ -30,26 +30,30 @@ export const SOURCES={
 
 // age: the age a person of this kind usually is. w: how common (India skew: Gen Z 40-45% of e-shoppers). need: answers that matter more to this kind of person.
 export const AGES=[
- {id:'z',label:'Gen Z',short:'the price, real photos and other buyers\' proof',age:[18,27],w:40,care:-.04,thrift:.22,
+ {id:'z',label:'Gen Z',scale:{price:1.2,proof:1.05,returns:1,payment:.6},short:'the price, real photos and other buyers\' proof',age:[18,27],w:40,care:-.04,thrift:.22,
   need:{price:.45,proof:.35,photos:.5,evidence:.4,returns:.3,delivery:.15},
   why:'Price-led, wants photos and other buyers\' proof before trust, and returns decide it.',src:['bf','em','mk','yg','yi']},
- {id:'m',label:'Millennial',short:'easy returns, delivery time and the fit',age:[28,43],w:35,care:.06,thrift:.05,
+ {id:'m',label:'Millennial',scale:{price:1,proof:1,returns:1.2,payment:.8},short:'easy returns, delivery time and the fit',age:[28,43],w:35,care:.06,thrift:.05,
   need:{returns:.45,delivery:.3,proof:.25,price:.2,sizechart:.2,modelfit:.2,policy:.2},
   why:'Convenience first: easy returns and clear delivery swing them more than they swing other ages.',src:['em','ip','yi','bf']},
- {id:'x',label:'Gen X',short:'who runs the shop, safe payment and clear rules',age:[44,59],w:17,care:.18,thrift:0,
+ {id:'x',label:'Gen X',scale:{price:.85,proof:.95,returns:1,payment:1.3},short:'who runs the shop, safe payment and clear rules',age:[44,59],w:17,care:.18,thrift:0,
   need:{contact:.5,policy:.4,payment:.45,returns:.3,proof:.2,clarity:.2},
   why:'Convenience over discounts; wants to know who is behind the shop and how they pay safely.',src:['ip','yg','nn']},
- {id:'b',label:'Boomer',short:'a phone number, safe payment and a price that is not too good to be true',age:[60,72],w:8,care:.32,thrift:-.05,
+ {id:'b',label:'Boomer',scale:{price:.75,proof:.8,returns:.95,payment:1.5},short:'a phone number, safe payment and a price that is not too good to be true',age:[60,72],w:8,care:.32,thrift:-.05,
   need:{contact:.65,payment:.6,policy:.5,service:.4,clarity:.35,returns:.25,photos:-.3,evidence:-.2},
   why:'Safe payment and a reachable person matter most; a price that looks too good puts them off; they use photo and social proof less.',src:['yg','nn']}];
 
 // gender: only used for shoppers who buy for themselves. Gift buyers keep their own needs (see mind.js).
 export const SEXES={
- F:{need:{proof:.3,photos:.35,returns:.2,price:.2,sizechart:.2,modelfit:.25,evidence:.2},why:'Women read more reviews (78% against 67% of men for clothing), want photos from real buyers (60%) and look at the returns policy more (54% against 45%).',src:['pw','yb','bm']},
- M:{need:{details:.3,specs:.3,fabric:.2,delivery:.2,clarity:.2,start:.15,price:.1},why:'Men lean on brand photos, product details and Q&A, buy fewer items, and would pay more to save time.',src:['pw','yb']}};
+ F:{scale:{proof:1.12,returns:1.12,price:1.08},need:{proof:.3,photos:.35,returns:.2,price:.2,sizechart:.2,modelfit:.25,evidence:.2},why:'Women read more reviews (78% against 67% of men for clothing), want photos from real buyers (60%) and look at the returns policy more (54% against 45%).',src:['pw','yb','bm']},
+ M:{scale:{proof:.9,returns:.88,price:.95},need:{details:.3,specs:.3,fabric:.2,delivery:.2,clarity:.2,start:.15,price:.1},why:'Men lean on brand photos, product details and Q&A, buy fewer items, and would pay more to save time.',src:['pw','yb']}};
 
 // What a kind of store adds. Only rows we found evidence for; a store type with no row uses the tables above alone.
 Object.assign(SOURCES,{
+ nr:{g:'A',t:'Flipkart and Amazon India no-return lists',u:'https://www.flipkart.com/pages/no-return-products',
+  f:'Edible food, health supplements, innerwear, lingerie, swimwear, socks, some Ayurvedic and herbal products and gold coins are not returnable on India\'s biggest marketplaces, so shoppers do not expect to return them; they expect a fix if the item arrives damaged or wrong.'},
+ ce:{g:'A',t:'Consumer Protection (E-Commerce) Rules 2020, rule 4',u:'https://www.mondaq.com/india/dodd-frank-consumer-protection-act/985606/the-consumer-protection-e-commerce-rules-2020',
+  f:'Every online seller in India must show its return, refund, exchange, warranty, delivery and grievance terms clearly before purchase.'},
  dl:{g:'B',t:'Deloitte India, Sparkling success (jewellery), Jan 2025, 600+ consumers',u:'https://www2.deloitte.com/content/dam/Deloitte/in/Documents/consumer-business/in-cb-sparkling-success-noexp.pdf',
   f:'Trust is the deciding factor in buying jewellery; most still prefer stores, and online buying is mostly under Rs 50,000. Hallmarking, easy exchange and brand-backed proof are what make people trust online jewellery (YourStory, Oct 2025).'},
  lc:{g:'B',t:'LocalCircles survey on gold buyers (Business Standard, Oct 2019)',u:'https://business-standard.com/article/current-affairs/lack-of-trust-substandard-products-haunt-gold-buyers-in-india-survey-119102301707_1.html',
@@ -85,10 +89,14 @@ export function ageOf(p,tgt){const t=(p.who||'')+' '+(p.because||'');let id=role
 export function segment(p,keys,sex,cat,tgt){const A=ageOf(p,tgt),S=sex&&SEXES[sex],C=CAT[cat]||{},add={};
  for(const src of[A.need,S?.need||{},C.all||{},C[A.id]||{},sex&&C[sex]||{}])for(const q in src)if(keys.includes(q)&&q!='what')add[q]=(add[q]||0)+src[q];
  p.gen=A.label;p.years=A.years;p.seg={age:A.id,sex:sex||'',add:Object.keys(add).filter(q=>add[q]>=.2),why:[A.why,S?.why].filter(Boolean),src:[...new Set([...A.src,...(S?.src||[]),...(C.src||[])])].filter(s=>grade(s)=='A'||grade(s)=='B')};
- return{add,care:A.care,thrift:A.thrift}}
+ return{add,care:A.care,thrift:A.thrift,scale:{...A.scale},sexScale:S?.scale||{}}}
 // The crowd, split into the groups a founder thinks in: generation and gender. Gift buyers are their own group.
 export function groups(P,V){const G={};P.forEach((c,i)=>{if(!c.seg)return;const k=c.seg.age+'|'+(c.seg.sex||'g'),g=G[k]||(G[k]={age:c.seg.age,sex:c.seg.sex||'g',n:0,signed:0,later:0,left:0,why:{},open:{},src:new Set()}),v=V[i];g.n++;g[v.out=='signed'?'signed':v.out=='later'?'later':'left']++;
   if(v.out=='left')g.why[v.why]=(g.why[v.why]||0)+1;else if(v.out=='later'&&!v.kind)g.open[v.why]=(g.open[v.why]||0)+1;c.seg.src.forEach(s=>g.src.add(s))});
- const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0]||null,order='zmxb';
- return Object.values(G).map(g=>({...g,label:AGES.find(a=>a.id==g.age).label+' '+(g.sex=='F'?'women':g.sex=='M'?'men':'gift buyers'),ages:AGES.find(a=>a.id==g.age).age,top:top(g.why),stuck:top(g.open),note:[AGES.find(a=>a.id==g.age).why,SEXES[g.sex]?.why].filter(Boolean).join(' '),src:[...g.src]})).sort((a,b)=>order.indexOf(a.age)-order.indexOf(b.age)||b.n-a.n)}
+ const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0]||null,next=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[1]||null,order='zmxb';
+ return Object.values(G).map(g=>({...g,label:AGES.find(a=>a.id==g.age).label+' '+(g.sex=='F'?'women':g.sex=='M'?'men':'gift buyers'),ages:AGES.find(a=>a.id==g.age).age,top:top(g.why),next:next(g.why),stuck:top(g.open),note:[AGES.find(a=>a.id==g.age).why,SEXES[g.sex]?.why].filter(Boolean).join(' '),src:[...g.src]})).sort((a,b)=>order.indexOf(a.age)-order.indexOf(b.age)||b.n-a.n)}
+// Products people do not expect to send back (marketplace no-return lists). For these, "no returns" is normal;
+// what a careful buyer wants instead is a promise to replace or refund an item that arrives damaged or wrong.
+const NORET_PACK=new Set(['food','supplements','ayurveda']),NORET_ITEM=/\b(?:innerwear|lingerie|bras?|panty|panties|briefs?|boxers?|trunks?|vests?|socks?|stockings?|swim\w*|bikini|gold coins?|treats?|chews?|kibble|pet food|dog food|cat food|wet food)\b/i;
+export const noReturnsNormal=(cat,item)=>NORET_PACK.has(cat)||!!(item&&NORET_ITEM.test(item));
 export const segLine=p=>p.years?`${p.years}, ${p.gen}`:'';
