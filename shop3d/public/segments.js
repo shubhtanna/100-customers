@@ -30,16 +30,16 @@ export const SOURCES={
 
 // age: the age a person of this kind usually is. w: how common (India skew: Gen Z 40-45% of e-shoppers). need: answers that matter more to this kind of person.
 export const AGES=[
- {id:'z',label:'Gen Z',age:[18,27],w:40,care:-.04,thrift:.22,
+ {id:'z',label:'Gen Z',short:'the price, real photos and other buyers\' proof',age:[18,27],w:40,care:-.04,thrift:.22,
   need:{price:.45,proof:.35,photos:.5,evidence:.4,returns:.3,delivery:.15},
   why:'Price-led, wants photos and other buyers\' proof before trust, and returns decide it.',src:['bf','em','mk','yg','yi']},
- {id:'m',label:'Millennial',age:[28,43],w:35,care:.06,thrift:.05,
+ {id:'m',label:'Millennial',short:'easy returns, delivery time and the fit',age:[28,43],w:35,care:.06,thrift:.05,
   need:{returns:.45,delivery:.3,proof:.25,price:.2,sizechart:.2,modelfit:.2,policy:.2},
   why:'Convenience first: easy returns and clear delivery swing them more than they swing other ages.',src:['em','ip','yi','bf']},
- {id:'x',label:'Gen X',age:[44,59],w:17,care:.18,thrift:0,
+ {id:'x',label:'Gen X',short:'who runs the shop, safe payment and clear rules',age:[44,59],w:17,care:.18,thrift:0,
   need:{contact:.5,policy:.4,payment:.45,returns:.3,proof:.2,clarity:.2},
   why:'Convenience over discounts; wants to know who is behind the shop and how they pay safely.',src:['ip','yg','nn']},
- {id:'b',label:'Boomer',age:[60,72],w:8,care:.32,thrift:-.05,
+ {id:'b',label:'Boomer',short:'a phone number, safe payment and a price that is not too good to be true',age:[60,72],w:8,care:.32,thrift:-.05,
   need:{contact:.65,payment:.6,policy:.5,service:.4,clarity:.35,returns:.25,photos:-.3,evidence:-.2},
   why:'Safe payment and a reachable person matter most; a price that looks too good puts them off; they use photo and social proof less.',src:['yg','nn']}];
 

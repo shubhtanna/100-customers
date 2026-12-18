@@ -44,6 +44,7 @@ html{scroll-behavior:smooth;scroll-padding-top:84px}
 .groups button>b{grid-row:span 2;font:400 34px/1 var(--sign)}.groups strong{font-size:18px;line-height:1.2}.groups span{font-weight:500;line-height:1.3}
 .groups button:hover,.groups button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 #one{margin-top:12px;min-height:3em;font-weight:600;font-size:18px}
+.ages{margin-top:12px}.ages>p{font-size:15px!important;line-height:1.4;margin:0!important}#ages{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#ages>span{font-weight:700;font-size:14px;margin-right:2px}#ages button{border:3px solid var(--ink);border-radius:999px;background:var(--paper);padding:4px 12px 4px 6px;font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px}#ages button b{background:var(--ink);color:var(--paper);border-radius:999px;padding:1px 7px;font-size:13px}#ages small{font-weight:600;opacity:.65}#ages button:hover,#ages button[aria-pressed=true]{background:var(--ink);color:var(--paper)}#ages button[aria-pressed=true] b{background:var(--sun);color:var(--ink)}
 .steps{list-style:none;display:grid;gap:0;margin-top:22px!important}
 #enter .steps li{border-top:3px solid var(--ink);padding:13px 0;display:grid;grid-template-columns:11.5em 1fr;gap:4px 16px;align-items:baseline;line-height:1.35;font-weight:600}
 #enter .steps strong{font:400 19px/1.2 var(--sign)}
@@ -261,7 +262,9 @@ fieldset{flex-basis:100%;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap
   <p>Someone buying a kurta wants a size chart. Someone buying a face serum wants the ingredients. Choose what you sell, then pick a group to meet a shopper and hear their one big question.</p>
   <div class="kinds" id="cat" role="group" aria-label="What you sell"></div>
   <div class="groups" id="groups"></div>
-  <div id="one" aria-live="polite">Pick a group to hear from someone in it.</div>
+  <div class="ages"><div id="ages" role="group" aria-label="Shopper ages"><span>Ages:</span></div></div>
+  <div id="one" aria-live="polite">Pick a group or an age to hear from someone in it. Each shopper's age and gender change what they check first. Know your customers? Pick them when your store opens.</div>
+  
 </div></section>
 <section class="sc right" id="how" data-scene="5"><div>
   <h2>We walk through five pages.</h2>
@@ -339,7 +342,7 @@ import {theatre} from '/theatre.js';
 import {theatreUI} from '/theatre-ui.js';
 import {owner,TEAM,SAYS} from '/panel.js';
 import {waiting,screen,swapText} from '/sim-ui.js';
-import {groups as crowdGroups,SOURCES as SEGSRC} from '/segments.js';
+import {groups as crowdGroups,SOURCES as SEGSRC,AGES as SEGAGES} from '/segments.js';
 import {people,simulate,interview,changed,headline,JOB,TYPES,QS,REASON,ADVICE,SOURCES,rng,PACKS,detect} from '/sim.js';
 const $=id=>document.getElementById(id),calm=matchMedia('(prefers-reduced-motion:reduce)').matches,esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z),P=people(),lerp=(a,b,k)=>a+(b-a)*k,ease=k=>k*k*(3-2*k),small=()=>innerWidth<720;
@@ -579,7 +582,11 @@ function site(){
  const say=['Forgives a lot. Wants the next step.','Has rivals open. Needs a difference.','Reads the most. Rarely decides today.','Not in a hurry. Saves the shops they like.'];
  $('groups').innerHTML=TYPES.map((t,i)=>`<button type="button" data-g="${i}" aria-pressed="false"><b>${t.c}</b><strong>${t.n}</strong><span>${say[i]}</span></button>`).join('');
  const CAT=[['clothing','Clothing'],['beauty','Beauty'],['jewellery','Jewellery'],['food','Food'],['home','Home'],['ayurveda','Ayurveda'],['handicraft','Handicrafts'],['electronics','Gadgets']];let g0=-1;
- const meet=g=>{g0=g;land.group(g);[...$('groups').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g));const c=land.sample(g);$('one').innerHTML=`<b>${esc(c.name)}, ${esc(c.who.toLowerCase())}.</b> ${esc(c.because)} Deciding question: <b>${QS[c.q].n}</b>`};
+ const meet=g=>{g0=g;land.group(g);[...$('groups').children].forEach((x,i)=>x.setAttribute('aria-pressed',i==g));const c=land.sample(g);$('one').innerHTML=`<b>${esc(c.name)}${c.years?`, ${c.years}`:''}, ${esc(c.who.toLowerCase())}.</b> ${esc(c.because)} Came to find out: <b>${QS[c.q].n}</b>`};
+ {const tot=SEGAGES.reduce((a,x)=>a+x.w,0),yrs=a=>a.age[0]>=60?'60+':a.age[0]+'-'+a.age[1];
+  $('ages').innerHTML='<span>And by age</span>'+SEGAGES.map(a=>`<button type="button" data-a="${a.id}" aria-pressed="false"><b>${Math.round(a.w/tot*100)}</b>${esc(a.label)} <small>${yrs(a)}</small></button>`).join('');
+  $('ages').onclick=e=>{const k=e.target.closest('button')?.dataset.a;if(!k)return;[...$('ages').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.a==k));const a=SEGAGES.find(x=>x.id==k),L=land.P.filter(c=>c.seg?.age==k&&(g0<0||c.ti==g0)),c=L.length?L[Math.random()*L.length|0]:null;
+   $('one').innerHTML=`<b>${esc(a.label)}, ${yrs(a)}:</b> ${Math.round(a.w/tot*100)} of 100 shoppers. They check ${esc(a.short)} first.${c?` <br>Meet <b>${esc(c.name)}, ${c.years}, ${esc(c.who.toLowerCase())}.</b> Came to find out: <b>${QS[c.q].n}</b>`:''}`}}
  $('cat').innerHTML=CAT.map(([k,t],i)=>`<button type="button" data-c="${k}" aria-pressed="${!i}">${t}</button>`).join('');land.cast('clothing');$('cat').onclick=e=>{const k=e.target.dataset.c;if(!k)return;[...$('cat').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c==k));land.cast(k);meet(g0<0?0:g0)};$('groups').onclick=e=>{const b=e.target.closest('button');if(b)meet(+b.dataset.g)};meet(0);
  const test=()=>{const t=$('hlt').value.trim(),h=headline(t);if(!t)return void($('hln').innerHTML='<li>Type a headline first.</li>');const r=land.setHead(t);$('hln').innerHTML=`<li><b>${r.ten} of 100</b> would still be here after 10 seconds.</li>`+h.notes.map(n=>`<li>${esc(n)}</li>`).join('')};$('hl').onsubmit=e=>{e.preventDefault();test()};$('hlt').onfocus=e=>e.target.select();$('egs').onclick=e=>{const b=e.target.closest('button');if(b){const old=$('hlt').value;$('hlt').value=b.textContent;b.textContent=old||b.textContent;test()}};test();
  $('jobs').innerHTML=[['Home','What do you sell, and is it for me?'],['Product list','Can I find the right one quickly?'],['One product','Size, details, price, photos. Is it worth it?'],['About us','Who is behind this? Can I trust them?'],['Returns and terms','What if it is wrong? Can I send it back?']].map(([n,t])=>`<li><strong>${n}</strong><span>${t}</span></li>`).join('');
