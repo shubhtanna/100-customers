@@ -1,7 +1,7 @@
 // How one shopper decides in a D2C store.
 // 1. Their role and story decide what they must know. 2. They read what the shop really says. 3. They judge it for themselves.
 // Nobody leaves by chance: every exit points at a missing answer or a promise that does not work for that person.
-import {days} from './terms.js';import {level,wanted,aboutProduct} from './depth.js';import {segment} from './segments.js';
+import {days} from './terms.js';import {level,wanted,aboutProduct} from './depth.js';import {segment,roleAge} from './segments.js';
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 
 /* ---------- what a story tells us ---------- */
@@ -43,8 +43,8 @@ export function audience(site){const p=site.pages[0],t=(p.title||'')+' \n '+(p.d
 const reads=t=>{const A={};let care=0,thrift=0;for(const[re,L,c=0,m=0]of RULES)if(re.test(t)){L.forEach((q,i)=>A[q]=(A[q]||0)+1-i*.06);care+=c;thrift+=m}return{A,care,thrift,due:DUE.find(d=>d[0].test(t))||null}};
 
 // Give each person a deciding question, then the role and story that make that question matter to them.
-export function persona(P,X,commonWho,commonWhy,A){const aud=A?.audience||'all',cat=A?.catalogue||[];const k=X.pack,deck=a=>a.flatMap(([q,n])=>Array(n).fill(q)),D={common:deck(X.common),domain:deck(X.domain)},at={common:0,domain:0},seen=[0,0,0,0],used={},memo={},R=t=>memo[t]??=reads(t);
- P.forEach(p=>{p.side=seen[p.ti]++%2?'domain':'common';const i=at[p.side]++;p.q=D[p.side][(i*37+11)%50];const roles=(p.side=='common'?commonWho:k.who).filter(r=>aud!='men'||!FEM.test(r)||GIFT.test(r)),pick=(L,tag)=>L.map((t,j)=>{const a=R(t);return[(a.A[p.q]||0)*3-(used[tag+t]||0)*(/forty gifts|guests tonight/i.test(t)?3:1.15)+(p.ti<1&&a.due?.8:0)-(p.ti==3&&a.due&&a.due[1]<8?1.2:0)+((p.id*7+j*5)%11)*.02,t]}).sort((a,b)=>b[0]-a[0])[0][1];
+export function persona(P,X,commonWho,commonWhy,A){const T=A?.target||{},aud=T.sex=='F'?'women':T.sex=='M'?'men':T.sex=='A'?'all':A?.audience||'all',cat=A?.catalogue||[];const k=X.pack,deck=a=>a.flatMap(([q,n])=>Array(n).fill(q)),D={common:deck(X.common),domain:deck(X.domain)},at={common:0,domain:0},seen=[0,0,0,0],used={},memo={},R=t=>memo[t]??=reads(t);
+ P.forEach(p=>{p.side=seen[p.ti]++%2?'domain':'common';const i=at[p.side]++;p.q=D[p.side][(i*37+11)%50];const roles=(p.side=='common'?commonWho:k.who).filter(r=>aud!='men'||!FEM.test(r)||GIFT.test(r)),pick=(L,tag)=>L.map((t,j)=>{const a=R(t);return[(a.A[p.q]||0)*3-(used[tag+t]||0)*(/forty gifts|guests tonight/i.test(t)?3:1.15)+(p.ti<1&&a.due?.8:0)-(p.ti==3&&a.due&&a.due[1]<8?1.2:0)+((p.id*7+j*5)%11)*.02+(T.age&&tag=='r'?(x=>!x?0:x==T.age?.4:-1.5)(roleAge(t)):0),t]}).sort((a,b)=>b[0]-a[0])[0][1];
   p.who=pick(roles,'r');used['r'+p.who]=(used['r'+p.who]||0)+1;p.because=pick(p.side=='common'?[...commonWhy,...k.why]:k.why,'s');used['s'+p.because]=(used['s'+p.because]||0)+1;
   const a=R(p.who),b=R(p.because),keys=X.keys,aff={};for(const x of[a,b])for(const q in x.A)if(keys.includes(q))aff[q]=(aff[q]||0)+x.A[q];
   p.care=clamp(.18+a.care+b.care+(p.temper-.5)*.3);p.thrift=clamp(.2+a.thrift+b.thrift+(p.will-.5)*.35);p.due=b.due||null;p.choosy=p.depth;
@@ -56,7 +56,7 @@ export function persona(P,X,commonWho,commonWhy,A){const aud=A?.audience||'all',
   const life=(STAGE.find(x=>x[0].test(p.who))||STAGE.find(x=>x[0].test(p.because))||[])[1];p.stage=life||''});
  name(P,aud);
  // Who they are (age, generation, gender) changes what they need to see. The table and its sources are in segments.js.
- P.forEach(p=>{const first=p.name.split(' ')[0],sex=GIFT.test(p.who+' '+p.because)||p.forOther?'':MEN.includes(first)?'M':WOMEN.includes(first)?'F':'',s=segment(p,X.keys,sex);
+ P.forEach(p=>{const first=p.name.split(' ')[0],sex=GIFT.test(p.who+' '+p.because)||p.forOther?'':MEN.includes(first)?'M':WOMEN.includes(first)?'F':'',s=segment(p,X.keys,sex,k.id,T.age);
   for(const q in s.add)if(q!=p.q){p.needs[q]=Math.max(p.needs[q]||0,clamp((p.needs[q]||0)+s.add[q]*.5,0,.6));delete p.minor[q]}
   p.care=clamp(p.care+s.care);p.thrift=clamp(p.thrift+s.thrift)});
  P.forEach(p=>p.wish=want(p,cat))}

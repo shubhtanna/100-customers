@@ -48,16 +48,47 @@ export const SEXES={
  F:{need:{proof:.3,photos:.35,returns:.2,price:.2,sizechart:.2,modelfit:.25,evidence:.2},why:'Women read more reviews (78% against 67% of men for clothing), want photos from real buyers (60%) and look at the returns policy more (54% against 45%).',src:['pw','yb','bm']},
  M:{need:{details:.3,specs:.3,fabric:.2,delivery:.2,clarity:.2,start:.15,price:.1},why:'Men lean on brand photos, product details and Q&A, buy fewer items, and would pay more to save time.',src:['pw','yb']}};
 
+// What a kind of store adds. Only rows we found evidence for; a store type with no row uses the tables above alone.
+Object.assign(SOURCES,{
+ dl:{g:'B',t:'Deloitte India, Sparkling success (jewellery), Jan 2025, 600+ consumers',u:'https://www2.deloitte.com/content/dam/Deloitte/in/Documents/consumer-business/in-cb-sparkling-success-noexp.pdf',
+  f:'Trust is the deciding factor in buying jewellery; most still prefer stores, and online buying is mostly under Rs 50,000. Hallmarking, easy exchange and brand-backed proof are what make people trust online jewellery (YourStory, Oct 2025).'},
+ lc:{g:'B',t:'LocalCircles survey on gold buyers (Business Standard, Oct 2019)',u:'https://business-standard.com/article/current-affairs/lack-of-trust-substandard-products-haunt-gold-buyers-in-india-survey-119102301707_1.html',
+  f:'48% said they had been cheated by jewellers when buying precious metals.'},
+ ym:{g:'A',t:'YouGov India, 538 urban mothers, Apr-May 2024',u:'https://business.yougov.com/content/49355-family-or-friends-play-the-biggest-role-in-influencing-mothers-on-what-to-buy-for-children',
+  f:'57% rely on online reviews for baby products and 54% do their own research; three in four read the whole label including ingredients; 73% trust brands that are open about product information. Millennial mothers lean on reviews and social groups more than on family or doctors.'},
+ my:{g:'B',t:'Myntra, Beauty in the Age of Gen Z; Mintel India skincare (2025-26)',u:'https://www.outlookbusiness.com/amp/story/spotlight/pr-wire/spf-demand-rises-60-percent-k-beauty-grows-200-percent-as-gen-z-leans-towards-ingredient-first-preventive-beauty-finds-myntra-report',
+  f:'Gen Z picks ingredients over hype and wants proof that a product works; over half of Gen Z men in India worry about acne (Mintel).'},
+ fs:{g:'B',t:'Food Safety Works consumer survey, India Food Safety Conclave 2025',u:'https://www.business-standard.com/health/india-food-story-2025-ultra-processed-diets-health-warnings-125122900310_1.html',
+  f:'89% check the expiry date, 37% look at nutrition facts, 27% check allergen warnings.'},
+ ps:{g:'A',t:'Peer-reviewed test of 36 protein supplements sold in India (Business Standard, Jul 2025)',u:'https://www.business-standard.com/health/protein-powders-india-safety-toxins-mislabelling-herbal-extract-125071700878_1.html',
+  f:'70% were mislabelled and 14% contained harmful toxins, so independent lab tests and proof of a genuine product matter.'},
+ vo:{g:'B',t:'Volumental footwear survey, 538 shoppers (Footwear News via Yahoo)',u:'https://www.yahoo.com/lifestyle/research-shows-more-shoppers-expect-152024334.html',
+  f:'57% have returned shoes bought online because they did not fit; only 10% are very sure online shoes will fit.'}});
+export const CAT={
+ clothing:{all:{sizechart:.3,modelfit:.25},F:{photos:.15},src:['bm','pw']},
+ footwear:{all:{shoesize:.45,shoeswap:.35},src:['vo']},
+ jewellery:{all:{hallmark:.4,purity:.35,returns:.15,proof:.15},x:{buyback:.2,contact:.15},b:{buyback:.25,hallmark:.15},src:['dl','lc']},
+ beauty:{z:{beautyIngr:.4,evidence:.35},M:{skintype:.15},src:['my']},
+ baby:{all:{babysafe:.35,certs:.3,proof:.2},m:{proof:.15},src:['ym']},
+ food:{all:{expiry:.3,nutrition:.1},src:['fs']},
+ supplements:{all:{thirdparty:.4,genuine:.35},src:['ps']}};
 const grade=s=>SOURCES[s]?.g;
-// Shoppers whose role says who they are (retired, student...) are placed by it. Everyone else is dealt from the mix.
-const FROM=[[/retired|grandparent|retiree|pension/i,'b'],[/student|hostel|college|first[- ]salary|first job|intern/i,'z'],[/new (?:mother|parent)|first-time parent|newly married|expecting|toddler|twins/i,'m'],[/banker|army|teacher|manager|owner|nurse|father|mother|parent/i,'x']];
-export function ageOf(p){const t=(p.who||'')+' '+(p.because||''),hit=FROM.find(([re])=>re.test(t));let id=hit?.[1];
- if(!id){const tot=AGES.reduce((a,x)=>a+x.w,0);let at=(p.id*37+11)%tot;for(const a of AGES){if(at<a.w){id=a.id;break}at-=a.w}}
- // a parent or banker is Gen X or older; a role that already says "first salary" stays young
+// Shoppers whose role says who they are (retired, student...) are placed by it. Everyone else is dealt from the mix,
+// or, when the founder says who their customers are, mostly from that group (7 in 10; real audiences are never one group only).
+const FROM=[[/retired|grandparent|retiree|pension/i,'b'],[/student|hostel|college|first[- ]salary|first job|intern/i,'z'],[/new (?:mother|parent)|first-time parent|newly married|expecting|toddler|twins|mother|father|parent/i,'m'],[/banker|army|manager|owner/i,'x']];
+export const roleAge=t=>FROM.find(([re])=>re.test(t))?.[1]||'';
+export function ageOf(p,tgt){const t=(p.who||'')+' '+(p.because||'');let id=roleAge(t);
+ if(!id&&tgt&&(p.id*53+17)%10<7)id=tgt;
+ if(!id){const L=AGES.filter(a=>a.id!=tgt||!tgt),tot=L.reduce((a,x)=>a+x.w,0);let at=(p.id*37+11)%tot;for(const a of L){if(at<a.w){id=a.id;break}at-=a.w}}
  const A=AGES.find(x=>x.id==id),span=A.age[1]-A.age[0]+1;return{...A,years:A.age[0]+((p.id*29+7)%span)}}
 // Add what this kind of person needs on top of what their own story already asks for.
-export function segment(p,keys,sex){const A=ageOf(p),S=sex&&SEXES[sex],add={};for(const src of[A.need,S?.need||{}])for(const q in src)if(keys.includes(q)&&q!='what')add[q]=(add[q]||0)+src[q];
- p.gen=A.label;p.years=A.years;p.seg={age:A.id,sex:sex||'',why:[A.why,S?.why].filter(Boolean),src:[...new Set([...A.src,...(S?.src||[])])].filter(s=>grade(s)=='A'||grade(s)=='B')};
+export function segment(p,keys,sex,cat,tgt){const A=ageOf(p,tgt),S=sex&&SEXES[sex],C=CAT[cat]||{},add={};
+ for(const src of[A.need,S?.need||{},C.all||{},C[A.id]||{},sex&&C[sex]||{}])for(const q in src)if(keys.includes(q)&&q!='what')add[q]=(add[q]||0)+src[q];
+ p.gen=A.label;p.years=A.years;p.seg={age:A.id,sex:sex||'',why:[A.why,S?.why].filter(Boolean),src:[...new Set([...A.src,...(S?.src||[]),...(C.src||[])])].filter(s=>grade(s)=='A'||grade(s)=='B')};
  return{add,care:A.care,thrift:A.thrift}}
+// The crowd, split into the groups a founder thinks in: generation and gender. Gift buyers are their own group.
+export function groups(P,V){const G={};P.forEach((c,i)=>{if(!c.seg)return;const k=c.seg.age+'|'+(c.seg.sex||'g'),g=G[k]||(G[k]={age:c.seg.age,sex:c.seg.sex||'g',n:0,signed:0,later:0,left:0,why:{},open:{},src:new Set()}),v=V[i];g.n++;g[v.out=='signed'?'signed':v.out=='later'?'later':'left']++;
+  if(v.out=='left')g.why[v.why]=(g.why[v.why]||0)+1;else if(v.out=='later'&&!v.kind)g.open[v.why]=(g.open[v.why]||0)+1;c.seg.src.forEach(s=>g.src.add(s))});
+ const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0]||null,order='zmxb';
+ return Object.values(G).map(g=>({...g,label:AGES.find(a=>a.id==g.age).label+' '+(g.sex=='F'?'women':g.sex=='M'?'men':'gift buyers'),ages:AGES.find(a=>a.id==g.age).age,top:top(g.why),stuck:top(g.open),note:[AGES.find(a=>a.id==g.age).why,SEXES[g.sex]?.why].filter(Boolean).join(' '),src:[...g.src]})).sort((a,b)=>order.indexOf(a.age)-order.indexOf(b.age)||b.n-a.n)}
 export const segLine=p=>p.years?`${p.years}, ${p.gen}`:'';
-export const weigh=(v,max=1)=>clamp(v,0,max);
