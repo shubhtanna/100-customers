@@ -37,7 +37,7 @@ export function theatreUI(o){
   const flip=!c.needs||v.out=='signed'||v.kind?'':x.turn=='signed'?`Fix that one thing and ${esc(c.name)} would buy.`:x.turn=='later'?`Fix that one thing and ${esc(c.name)} would come back.`:v.out=='left'?`${esc(c.name)} needs more than one thing fixed.`:'';
   return`<div class="th-band" style="--c:${look.c}"><b>${look.t}</b><span>${esc(headline(c))}</span></div>
   <div class="th-body">
-  <div class="th-who">${face(c)}<div><h3>${esc(c.name)}</h3><p>${esc(c.who)} &middot; ${TYPES[c.ti].n}</p></div></div>
+  <div class="th-who">${face(c)}<div><h3>${esc(c.name)}</h3><p>${c.years?esc(c.years+', '+c.gen)+' &middot; ':''}${esc(c.who)} &middot; ${TYPES[c.ti].n}</p></div></div>
   <p class="th-story">${esc(c.because)}${c.wish?` Came for <b>${esc(c.wish.n)}</b> at ${esc(c.wish.price)}.`:''}</p>
   ${changed?`<p class="th-changed">${esc(changed)}</p>`:''}
   <blockquote>${esc(quote(c))}</blockquote>

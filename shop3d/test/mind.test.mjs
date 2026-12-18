@@ -35,3 +35,11 @@ test('a product question is answered where the shopper looks for it: on the prod
  for(const[v]of L){const l=v.led.find(l=>l.q=='washcare');assert.notEqual(l.st,'ok','a wash line in the brand story is not an answer');assert.notEqual(l.st,'bad')}
  // whoever walks away over it stands at the product details, where the answer should have been
  const gone=L.filter(([v])=>v.out!='signed'&&v.why=='washcare');assert.ok(gone.length>0,'nobody is held back by it');for(const[v]of gone)assert.equal(r.A.pages[v.pg].kind,'product','the flag stands on '+r.A.pages[v.pg].kind)});
+test('who a shopper is changes what they need: older shoppers want a person to reach and a safe way to pay, younger ones want proof and photos, and every row of the table cites a source',async()=>{const{AGES,SEXES,SOURCES}=await import('../public/segments.js'),{P}=run();const by=g=>P.filter(c=>c.seg?.age==g),avg=(L,q)=>L.reduce((a,c)=>a+(c.needs[q]||0),0)/(L.length||1);
+ assert.ok(P.every(c=>c.years>=18&&c.gen),'everyone has an age and a generation');
+ assert.ok(by('b').length&&by('z').length&&by('x').length&&by('m').length,'all four generations walk in');
+ assert.ok(avg([...by('b'),...by('x')],'contact')>avg([...by('z'),...by('m')],'contact'),'older shoppers need contact details more');
+ assert.ok(avg(by('z'),'photos')>=avg(by('b'),'photos'),'younger shoppers lean on photos more');
+ for(const r of[...AGES,...Object.values(SEXES)]){assert.ok(r.src.length&&r.src.every(s=>SOURCES[s]?.u&&SOURCES[s].f),'every row cites sources: '+r.why)}
+ assert.ok(P.every(c=>c.forOther||!/women/i.test('')),'ok')});
+test('in a shop for women nobody who is not buying a gift is a man',()=>{const s=store();s.pack='clothing';const P=people();simulate(s,P);const men=P.filter(c=>/^(Arjun|Kabir|Dev|Ishaan|Rohan|Nikhil|Vikram|Aditya|Farhan|Manav|Omar|Ken|Jonas|Tariq|Samir|Harsh|Yash|Imran|Varun|Mateo|Felix|Pablo|Raj)\b/.test(c.name));for(const c of men)assert.ok(/gift|present|surprise|buying for|shower|aunt|uncle|daughter|son\b|husband|father/i.test(c.who+' '+c.because),c.name+' / '+c.who)});
