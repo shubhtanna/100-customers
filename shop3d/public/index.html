@@ -22,6 +22,10 @@ button{cursor:pointer}
 .btn:hover{background:var(--sun)}
 .coffee-btn{background:var(--sun);font-weight:700;animation:cfglow 2.4s ease-in-out infinite}.coffee-btn:hover{background:#ffd54d}footer .coffee-btn{color:var(--ink);flex:none}
 @keyframes cfglow{0%,100%{box-shadow:0 4px 0 var(--ink),0 0 0 0 #ffc21aaa}50%{box-shadow:0 4px 0 var(--ink),0 0 0 9px #ffc21a00}}
+.xlink{display:inline-flex;align-items:center;gap:8px;font-weight:700;text-decoration:none;background:#fff;color:#000}.xlink svg{width:17px;height:17px;fill:currentColor;flex:none}
+#nav a.xlink{background:#fff;color:#000;padding:9px 14px;border-radius:9px;box-shadow:0 0 0 3px #ffffff40}#nav a.xlink:hover{background:var(--sun)}footer .xlink{color:#000}footer .xlink:hover{background:var(--sun)}
+.fx{display:flex;gap:12px;flex-wrap:wrap;align-items:center}footer>span:not(.fx){flex:1 1 200px;min-width:0;text-align:center}footer .fx{justify-content:flex-end;margin-left:auto}
+@media(max-width:900px){#nav a.xlink[href]{display:inline-flex;padding:10px}#nav a.xlink span{display:none}}
 .cl{margin-top:10px;display:block;border:0;background:none;font:700 13px/1.2 var(--text);text-decoration:underline;color:var(--ink);cursor:pointer;min-height:32px}
 #pointer{position:fixed;z-index:3;pointer-events:none;display:flex;align-items:center;gap:4px;transition:opacity .25s}#pointer[hidden]{display:none}
 #pointer span{background:var(--ink);color:var(--paper);border-radius:14px;padding:10px 14px;font-weight:700;font-size:16px;line-height:1.25;max-width:230px;box-shadow:0 4px 0 #0005}
@@ -229,7 +233,7 @@ fieldset{flex-basis:100%;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap
 
 <div id="shut0" aria-hidden="true"><span>100<br>Customers</span></div>
 <main id="enter">
-<nav id="nav" aria-label="Main"><b>100 Customers</b><a href="#town">How it works</a><a href="#meet">The 100</a><a href="#stage">Why they leave</a><a href="#proof">Research</a><a href="#facts">Questions</a><a class="cta" href="#try">Test my website</a></nav>
+<nav id="nav" aria-label="Main"><b>100 Customers</b><a href="#town">How it works</a><a href="#meet">The 100</a><a href="#stage">Why they leave</a><a href="#proof">Research</a><a href="#facts">Questions</a><a class="xlink" href="https://x.com/shubh_tanna" target="_blank" rel="noopener" aria-label="Follow Shubh on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>Follow on X</span></a><a class="cta" href="#try">Test my website</a></nav>
 <section class="sc top" data-scene="0"><div>
   <h1>Your website is a shop. Let 100 people in.</h1>
   <p>Paste a link. Your real pages become 3D floors, and 100 simulated customers walk through them, plant flags and tell you why they stayed or left.</p>
@@ -313,7 +317,7 @@ fieldset{flex-basis:100%;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap
   </form>
   <div class="status" role="status"></div>
 </div></section>
-<footer><b>100 Customers</b><span>Every result is a simulation, not a sales prediction.</span><button class="btn coffee-btn" type="button" data-coffee>&#9749; Buy me a coffee &middot; ₹99</button></footer>
+<footer><b>100 Customers</b><span>Every result is a simulation, not a sales prediction.</span><span class="fx"><a class="btn xlink" href="https://x.com/shubh_tanna" target="_blank" rel="noopener" aria-label="Follow Shubh on X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg><span>Follow on X</span></a><button class="btn coffee-btn" type="button" data-coffee>&#9749; Buy me a coffee &middot; ₹99</button></span></footer>
 </main>
 
 <div id="pad" role="group" aria-label="Camera">
