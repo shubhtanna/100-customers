@@ -23,7 +23,7 @@ button{cursor:pointer}
 .coffee-btn{background:var(--sun);font-weight:700;animation:cfglow 2.4s ease-in-out infinite}.coffee-btn:hover{background:#ffd54d}footer .coffee-btn{color:var(--ink);flex:none}
 @keyframes cfglow{0%,100%{box-shadow:0 4px 0 var(--ink),0 0 0 0 #ffc21aaa}50%{box-shadow:0 4px 0 var(--ink),0 0 0 9px #ffc21a00}}
 .cl{margin-top:10px;display:block;border:0;background:none;font:700 13px/1.2 var(--text);text-decoration:underline;color:var(--ink);cursor:pointer;min-height:32px}
-#pointer{position:fixed;z-index:7;pointer-events:none;display:flex;align-items:center;gap:4px;transition:opacity .25s}#pointer[hidden]{display:none}
+#pointer{position:fixed;z-index:3;pointer-events:none;display:flex;align-items:center;gap:4px;transition:opacity .25s}#pointer[hidden]{display:none}
 #pointer span{background:var(--ink);color:var(--paper);border-radius:14px;padding:10px 14px;font-weight:700;font-size:16px;line-height:1.25;max-width:230px;box-shadow:0 4px 0 #0005}
 #pointer svg{width:64px;height:40px;flex:none;animation:ptr 1s ease-in-out infinite}#pointer .shaft{stroke-dasharray:70;animation:ptrdraw 2s ease-out infinite}
 #pointer.down{flex-direction:column}#pointer.down svg{transform:rotate(90deg);animation:ptrd 1s ease-in-out infinite;margin:6px 0 -4px}
@@ -573,6 +573,10 @@ function pause(v){paused=v;$('playb').dataset.end='';$('playb').innerHTML=v?'&#9
 $('playb').onclick=()=>{if(T>=shop.end){app.seek(0);return pause(false)}pause(!paused)};
 $('angles').innerHTML=ANGLES.map(([k,t],i)=>`<button type="button" data-v="${k}"><kbd>${i+1}</kbd>${t}</button>`).join('')+'<p>Drag to turn. Scroll to zoom to the cursor. Right-drag or two fingers to move. Keys: arrows or Q E turn, R F tilt, W A S D move, + and - zoom, 0 resets.</p>';
 $('angle').onclick=()=>{const v=!$('angles').hidden;$('angles').hidden=v;$('angle').setAttribute('aria-expanded',!v)};$('angles').onclick=e=>{const b=e.target.closest('button');if(b)view(b.dataset.v)};
+/* a click anywhere outside an open dropdown or popup closes it (Esc too) */
+const closeAngles=()=>{$('angles').hidden=true;$('angle').setAttribute('aria-expanded','false')};
+document.addEventListener('pointerdown',e=>{const t=e.target;if(!$('angles').hidden&&!t.closest('#angles,#angle'))closeAngles();if(!$('card').hidden&&!t.closest('#card'))$('card').hidden=true},true);
+addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('angles').hidden)closeAngles()});
 for(const[id,f]of[['zin',()=>nudge(0,0,.965)],['zout',()=>nudge(0,0,1.036)],['tl',()=>nudge(-.035,0,1)],['tr',()=>nudge(.035,0,1)]]){let t=0;const b=$(id),stop=()=>{clearInterval(t);t=0};b.addEventListener('pointerdown',e=>{if(e.button)return;stop();f();t=setInterval(f,16)});for(const n of['pointerup','pointerleave','pointercancel','blur'])b.addEventListener(n,stop);b.addEventListener('click',e=>{if(!e.detail)for(let i=0;i<8;i++)f()})}
 $('chome').onclick=home;
 const typing=e=>e.target.closest?.('input,textarea,select,[contenteditable]');
