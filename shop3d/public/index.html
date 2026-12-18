@@ -224,6 +224,13 @@ fieldset{flex-basis:100%;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap
  #controls,.panel #controls{left:8px;right:8px;bottom:8px;width:auto}.panel #controls,.panel #legend,.done #controls,.done #legend{display:none}#controls #follow{display:none}#controls{gap:2px}#controls button{padding:6px 9px}#controls #end{padding:6px 13px}#time{min-width:40px;flex-basis:60px}#legend{left:8px;bottom:74px;font-size:14px;padding:5px 10px 3px;gap:10px}.app #pad{bottom:116px}#hint{top:176px;width:calc(100vw - 24px)}
  #reader{grid-template:auto minmax(0,1fr) 40vh/minmax(0,1fr)}#reader header{flex-wrap:wrap;padding:8px}.tabs{flex:1 1 100%;order:3}#reader aside{border-left:0;border-top:4px solid var(--ink);padding:14px 16px 16px}.zooms{flex:1}.zooms output{flex:1}.paper{margin:0}
  .slots{grid-template-columns:repeat(3,1fr);gap:10px}.slots li:nth-child(n+4) .pic{aspect-ratio:1}}
+/* jumping to a section never hides its heading under the top bar */
+@media(max-width:900px){html{scroll-padding-top:92px}}
+/* phones: one-line top bar that never covers the heading */
+/* phones, town view: one row for the store, customers and New website; fewer camera buttons (drag and pinch do the same) */
+@media(max-width:560px){#host{display:none}#top .chip{flex:1 1 0;min-width:0}#top .chip select{width:100%;min-width:0}#again{order:2;flex:none;padding:8px 10px;font-size:13px;min-height:40px}#hint{display:none!important}#pad #tl,#pad #tr,#pad #zin,#pad #zout{display:none}}
+@media(max-width:560px){#nav{padding:8px 12px;gap:8px}#nav b{font-size:17px;white-space:nowrap}#nav a.cta{white-space:nowrap;padding:9px 12px;font-size:14px}#nav a.xlink[href]{padding:8px}.sc.top>div{padding-top:100px}}
+@media(max-width:380px){#nav{padding:8px 10px;gap:6px}#nav b{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis}#nav a.cta{padding:8px 9px;font-size:12.5px}#nav a.xlink[href]{padding:7px}}
 </style>
 <link rel="stylesheet" href="/theatre.css">
 </head>
@@ -543,9 +550,10 @@ let ptr=0;
 /* an arrow and one line in the middle of the screen, pointing at the real "Hear what they said" button; it follows the button and goes away when it is clicked */
 function pointer(on){clearInterval(ptr);const p=$('pointer');if(!on){p.hidden=true;return}p.hidden=false;
  const tick=()=>{const b=$('all'),r=$('report');if(!b||r.hidden||document.body.classList.contains('stage')){p.hidden=true;clearInterval(ptr);return}
+  if(!$('side').hidden||!$('card').hidden||!$('reader').hidden){p.style.opacity=0;return}
   const q=b.getBoundingClientRect(),R=r.getBoundingClientRect(),see=!!b.offsetParent&&q.width>0&&q.top>R.top+8&&q.bottom<R.bottom-8;p.style.opacity=see?1:0;if(!see)return;
   const small=innerWidth<=900;p.classList.toggle('down',small);
-  if(small){p.style.left=q.left+q.width/2+'px';p.style.top=q.top-6+'px';p.style.transform='translate(-50%,-100%)'}else{p.style.left=q.left-8+'px';p.style.top=q.top+q.height/2+'px';p.style.transform='translate(-100%,-50%)'}};
+  if(small){p.style.left=q.left+q.width/2+'px';p.style.top=R.top-4+'px';p.style.transform='translate(-50%,-100%)'}else{p.style.left=q.left-8+'px';p.style.top=q.top+q.height/2+'px';p.style.transform='translate(-100%,-50%)'}};
  tick();ptr=setInterval(tick,150)}
 function report(){const{res,site}=shop,s=site.pages,max=Math.max(1,...Object.values(res.why));document.body.classList.add('done');
  const spot=q=>{const f=res.found[q];if(!f)return'';if(f.state=='part')return'We found hints of this, but nothing clear enough to quote.';if(q=='what')return f.t?`Your first headline is "${f.t.length>90?f.t.slice(0,88)+'...':f.t}".`:'We could not find a headline at the top.';return f.state=='no'?`We found nothing about this on the ${s.length==1?'page':s.length+' pages'} we opened.`:f.state=='yes'?f.t?`It is there: "${f.t}". ${f.saw} of 100 noticed it.`:`${f.saw} of 100 noticed it.`:f.t?`You do have "${f.t}" on the ${s[f.pg].label} page, but ${f.saw?`only ${f.saw} of 100`:'nobody'} noticed it.`:''};
