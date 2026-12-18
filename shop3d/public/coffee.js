@@ -59,18 +59,17 @@ export function coffee({gate=false,done}={}){
  if(!document.getElementById('cof-css')){const s=document.createElement('style');s.id='cof-css';s.textContent=CSS;document.head.append(s)}
  const from=document.activeElement,el=document.createElement('div');el.id='cof';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','cof-t');open=el;
  const finish=()=>{if(!open)return;open=null;removeEventListener('keydown',key,true);el.remove();from?.focus?.();if(gate&&done)done()},
-  back=gate?'Take me to the home page':'Back to the site';
+  back='Take me to the home page';
  const show=(html,focus)=>{el.innerHTML=`<div class="box"><button class="x" type="button" aria-label="Close" data-a="end">&times;</button>${html}</div>`;el.querySelector(focus||'.go')?.focus()},
  views={
   ask:()=>show(`${cup()}<h2 id="cof-t">Enjoyed meeting the 100?</h2><p>If you like the idea and the simulation, buy me a coffee. It is only ₹${PRICE}.</p><div class="acts"><button class="btn go" type="button" data-a="qr">&#9749; Buy me a coffee &middot; ₹${PRICE}</button><button class="btn ghost" type="button" data-a="no">Maybe later</button></div>`),
-  qr:()=>show(`${held()}<h2 id="cof-t">Scan to buy me a coffee</h2><p class="who">Open Paytm, PhonePe, Google Pay or BHIM and scan.<b>${NAME}</b></p><div class="acts"><a class="btn upi" href="${UPI}">Open my UPI app (₹${PRICE})</a><button class="btn go" type="button" data-a="paid">I scanned it, thank you</button><button class="btn ghost" type="button" data-a="no">Not now</button></div>`),
-  paid:()=>show(`${thanks()}<h2 id="cof-t">Thank you!</h2><p>That really means a lot. Now go and hear what the 100 have to say.</p><div class="acts"><button class="btn go" type="button" data-a="end">${back}</button></div>`),
+  qr:()=>show(`${held()}<h2 id="cof-t">Happyyy?? Buy me a coffee &#9749;</h2><p class="who">Scan with Paytm, PhonePe, Google Pay or BHIM and pay ₹${PRICE}. Thank you, it means a lot!<b>${NAME}</b></p><div class="acts"><a class="btn upi" href="${UPI}">Open my UPI app (₹${PRICE})</a><button class="btn go" type="button" data-a="end">${gate?'Done, take me home':'Done'}</button></div>`),
   no:()=>show(`${thanks()}<h2 id="cof-t">No worries at all.</h2><p>Thanks for trying 100 Customers. It stays free to use. Come back with another website any time.</p><div class="acts"><button class="btn go" type="button" data-a="end">${back}</button></div>`)
  },
  key=e=>{if(e.key=='Escape'){e.stopPropagation();finish();return}
   if(e.key=='Tab'){const f=[...el.querySelectorAll('button,a[href]')].filter(b=>b.offsetParent);if(!f.length)return;const i=f.indexOf(document.activeElement);if(e.shiftKey&&i<=0){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&i==f.length-1){e.preventDefault();f[0].focus()}}};
  el.addEventListener('click',e=>{if(e.target==el)return finish();const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;if(a=='end')finish();else views[a]()});
- addEventListener('keydown',key,true);document.body.append(el);views.ask();
+ addEventListener('keydown',key,true);document.body.append(el);views[gate?'ask':'qr']();
 }
 /* once per browser session, only for the "New website" button */
 let asked=false;
