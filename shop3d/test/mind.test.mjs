@@ -27,3 +27,11 @@ test('each shopper has a real product of this shop in mind, at its real price',(
 test('two pages that promise different things are caught, and the same promise twice is not',()=>{const s=store({more:[]});assert.equal(readTerms(s).clash,undefined);const t=store();t.pages[4].blocks.find(b=>/15 days/.test(b.t)).t='Easy returns within 7 days';assert.equal(readTerms(t).clash?.what,'returns')});
 import{plan}from'../public/packs/index.js';
 test('a shoe shop is not a bag shop because of a button or a shoe bag',()=>{const has=t=>plan('footwear',t).pack.why.some(x=>/\bbag\b/.test(x));assert.equal(has('Loafers for men \u20b91,999 Add to bag. It came in a shoe bag. Your shopping bag is empty'),false);assert.equal(has('Shoes, backpacks and travel bags \u20b91,999 Add to bag'),true)});
+test('a product question is answered where the shopper looks for it: on the product page, not in the brand story',()=>{
+ const care='Machine wash cold, do not bleach',asked=(r,P)=>r.V.map((v,i)=>[v,P[i]]).filter(([v,c])=>c.needs.washcare&&v.led.some(l=>l.q=='washcare'));
+ {const{P,r}=run(),L=asked(r,P);assert.ok(L.length>0,'nobody asks about washing');for(const[v]of L)assert.equal(v.led.find(l=>l.q=='washcare').st,'ok','answered on the product page, so it is settled')}
+ const s=store(),prod=s.pages[2],about=s.pages[3],b=prod.blocks.find(b=>b.t==care);assert.ok(b,'the fixture has a wash line');prod.blocks=prod.blocks.filter(x=>x!==b);prod.sections.forEach(x=>x.text=x.text.split(' | ').filter(t=>t!=care).join(' | '));about.blocks.push({...b,s:0,y:300});s.pack='clothing';
+ const P=people(),r=simulate(s,P),L=asked(r,P);assert.ok(L.length>0);
+ for(const[v]of L){const l=v.led.find(l=>l.q=='washcare');assert.notEqual(l.st,'ok','a wash line in the brand story is not an answer');assert.notEqual(l.st,'bad')}
+ // whoever walks away over it stands at the product details, where the answer should have been
+ const gone=L.filter(([v])=>v.out!='signed'&&v.why=='washcare');assert.ok(gone.length>0,'nobody is held back by it');for(const[v]of gone)assert.equal(r.A.pages[v.pg].kind,'product','the flag stands on '+r.A.pages[v.pg].kind)});

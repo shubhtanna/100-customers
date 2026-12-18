@@ -79,6 +79,8 @@ export function judge(q,c,A,know){const T=A.terms,k=know[q],got=k&&k.s>=.5&&!k.o
  if(q=='proof'){const r=seen(T.rating);if(got&&/^[★☆⭐\s]+$/.test(k.t))return part(k);if(r){if(r.v&&r.v<3.7&&(r.n||0)>4)return r.v<3.3||c.care>.5?bad('lowrating',r):part(r);if((r.n||0)>4||r.v>=3.9&&r.n===null)return ok(r)}if(got&&k.s>=.7)return ok(k);const n=seen(T.noReviews);if(n)return T.ratedElsewhere||c.care<.5?part(n):bad('noreviews',n);if(r)return part(r);const box=seen(T.reviewBox);return got?ok(k):box?part(box):unsure()}
  if(q=='payment'){const n=seen(T.noCod);if(n&&c.care>.35)return bad('nocod',n);const y=seen(T.cod);if(y)return ok(y);return got?good(k):unsure()}
  if(q=='price'){const w=c.wish&&know['@'+c.wish.pg]!==undefined?c.wish:null;if(w)return ok({t:w.price,pg:w.pg,si:w.si,s:1});const p=seen(T.price);if(p)return ok(p);return got?ok(k):unsure()}
+ // an answer in the brand story or the reviews is not where a shopper looks for a product detail
+ if(got&&aboutProduct(q)&&!A.solo&&/^(?:home|about)$/.test(A.pages[k.pg]?.kind)&&!k.pic)return{st:'part',f:k,place:true};
  return got?good(k):unsure()}
 // Things nobody asks about first, but that stop a sale when they appear.
 const same=(a,b)=>{a=a.toLowerCase().slice(0,24);b=b.toLowerCase();return a.length>6&&(b.includes(a)||a.includes(b.slice(0,24)))};
