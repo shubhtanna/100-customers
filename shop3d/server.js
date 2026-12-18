@@ -1,6 +1,7 @@
 // Opens a public website in the installed browser and returns its pages cut into sections.
 const http=require('http'),https=require('https'),zlib=require('zlib'),fs=require('fs'),os=require('os'),path=require('path'),DNS=require('dns'),dns=DNS.promises,net=require('net'),crypto=require('crypto');
 const puppeteer=require('puppeteer-core');
+const{record}=require('./log.js');
 // On Vercel only /tmp can be written, and another machine may answer the next request, so pictures travel inside the answer.
 const CLOUD=!!process.env.VERCEL,BASE=CLOUD?'/tmp/shop3d':__dirname;
 const PORT=+process.env.PORT||8200,HOME=module.path,PUB=HOME+path.sep+'public',CAP=path.join(BASE,'captures'),TMP=path.join(BASE,'tmp'),MAXPAGES=5,MAXH=5600,VW=1280;
@@ -244,6 +245,7 @@ const handle=async(q,r)=>{const u=new URL(q.url,'http://x');
  if(u.pathname==='/api/visit'||u.pathname==='/api/scout'){if(q.headers['sec-fetch-site']==='cross-site'){r.writeHead(403);return r.end()}
   r.writeHead(200,{'content-type':'application/x-ndjson','cache-control':'no-store'});const send=o=>{if(!r.destroyed)r.write(JSON.stringify(o)+'\n')};r.on('close',()=>{if(!r.writableEnded)send.off?.()});
   const url=(u.searchParams.get('url')||'').trim().slice(0,400),list=u.searchParams.getAll('page').slice(0,8).map(x=>{const i=x.indexOf('|');return[x.slice(0,i),x.slice(i+1).trim().slice(0,400)]}).filter(x=>x[1]);
+  if(u.pathname==='/api/visit'&&u.searchParams.get('sure')!=='1')record(url);
   try{if(u.pathname==='/api/scout')await scout(url,send);else await visit(url,list,u.searchParams.get('sure')==='1',send)}catch(e){console.error(e.message);send({error:e.message})}return r.end()}
  const root=u.pathname.startsWith('/captures/')?__dirname:PUB,f=path.normalize(path.join(root,decodeURIComponent(u.pathname==='/'?'/index.html':u.pathname)));
  if(!f.startsWith(root+path.sep)||(root===__dirname&&!f.startsWith(CAP+path.sep))){r.writeHead(403);return r.end()}

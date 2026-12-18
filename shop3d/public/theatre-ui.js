@@ -53,7 +53,7 @@ export function theatreUI(o){
  function tabs(){return[['all','All',100],['signed','Would buy',count('signed')],['later','Come back',count('later')],['left','Left',count('left')]].map(([k,t,n])=>`<button type="button" role="tab" data-v="${k}" aria-selected="${st.v==k&&!(st.v=='all'&&st.r)}" style="--c:${k=='all'?'#fffdf8':LOOK[k].c}"><b>${n}</b><span>${t}</span></button>`).join('')}
  function chips(){if(st.v=='signed')return'';const L=reasons(st.v).slice(0,6);if(!L.length)return'';const lead=st.v=='later'?'Open questions':st.v=='left'?'Why they left':'Top reasons to leave';
   return`<span>${lead}:</span>${L.map(([k,n])=>`<button type="button" data-r="${k}" aria-pressed="${st.r==k}">${esc(REASON[k])} <b>${n}</b></button>`).join('')}${st.r?'<button type="button" data-r="" class="clear">Show all &times;</button>':''}`}
- const head=()=>`<header class="th-top"><div class="th-title"><small>Opinion theatre</small><h2>${esc(shop().site.host)}</h2></div><div class="th-tabs" role="tablist" aria-label="Choose who to hear">${tabs()}</div><div class="th-tools"><button class="btn" type="button" id="flip" data-view>${st.view=='stage'?'Cards view':'Stage view'}</button><button class="btn" type="button" id="shut">Close</button></div></header><nav class="th-chips" aria-label="Reasons">${chips()}</nav>`;
+ const head=()=>`<header class="th-top"><div class="th-title"><small>Opinion theatre</small><h2>${esc(shop().site.host)}</h2></div><div class="th-tabs" role="tablist" aria-label="Choose who to hear">${tabs()}</div><div class="th-tools"><button class="btn" type="button" id="flip" data-view>${st.view=='stage'?'Cards view':'Stage view'}</button><button class="btn" type="button" id="dlt" title="Saves what you see here as one file you can open, send or print as PDF">Download report</button><button class="btn coffee-btn" type="button" data-coffee title="If you like the idea, buy me a coffee">&#9749; Buy me a coffee</button><button class="btn" type="button" id="shut">Close</button></div></header><nav class="th-chips" aria-label="Reasons">${chips()}</nav>`;
 
  function order(){const L=P.filter(c=>match(c)),rank=c=>({left:0,later:1,signed:2})[vis(c).out];
   if(st.v=='all'&&!st.r){// start with one of each reason to leave, so the first few people teach the most
@@ -85,6 +85,7 @@ export function theatreUI(o){
 
  root.addEventListener('click',e=>{if(!root.classList.contains('th'))return;const b=e.target.closest('button,summary');if(!b)return;
   if(b.tagName=='SUMMARY')return setPlay(false);
+  if(b.id=='dlt'){const ids=order().map(c=>c.id),tab={all:'everyone',signed:'would-buy',later:'would-come-back',left:'left'}[st.v]||'';return app.download(ids,tab+(st.r?'-'+st.r:''))}
   if(b.id=='shut')return app.close();
   if(b.id=='flip'){st.view=st.view=='stage'?'list':'stage';return draw()}
   if(b.dataset.v){st.v=b.dataset.v;st.r=null;turn=0;return draw()}
