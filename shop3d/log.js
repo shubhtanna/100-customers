@@ -19,4 +19,7 @@ async function collection(){
 async function record(url){
  const site=host(url);if(!site)return;
  try{const c=await collection();if(c)await c.insertOne({site,at:new Date()})}catch(e){console.error('mongo:',e.message)}}
-module.exports={record,host};
+/* how many scans so far; null when there is no database to ask */
+async function count(){
+ try{const c=await collection();return c?await c.countDocuments():null}catch(e){console.error('mongo:',e.message);return null}}
+module.exports={record,count,host};

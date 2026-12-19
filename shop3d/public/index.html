@@ -230,6 +230,8 @@ fieldset{flex-basis:100%;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap
 /* phones, town view: one row for the store, customers and New website; fewer camera buttons (drag and pinch do the same) */
 @media(max-width:560px){#host{display:none}#top .chip{flex:1 1 0;min-width:0}#top .chip select{width:100%;min-width:0}#again{order:2;flex:none;padding:8px 10px;font-size:13px;min-height:40px}#hint{display:none!important}#pad #tl,#pad #tr,#pad #zin,#pad #zout{display:none}}
 @media(max-width:560px){#nav{padding:8px 12px;gap:8px}#nav b{font-size:17px;white-space:nowrap}#nav a.cta{white-space:nowrap;padding:9px 12px;font-size:14px}#nav a.xlink[href]{padding:8px}.sc.top>div{padding-top:100px}}
+#enter .count{display:inline-flex;align-items:center;gap:8px;margin-top:12px;background:var(--paper);color:var(--ink);border:3px solid var(--ink);border-radius:999px;padding:8px 16px;font-size:16px;line-height:1.25;box-shadow:0 4px 0 var(--ink)}#enter .count b{font:400 24px/1 var(--sign);color:var(--red)}#enter .count[hidden]{display:none}
+@media(min-width:901px) and (max-height:900px){#enter .sc.top>div{padding:100px 0 10px}#enter .sc.top h1{font-size:clamp(34px,min(4.4vw,7.2vh),68px)}#enter .sc.top p{margin-top:12px}}
 @media(max-width:380px){#nav{padding:8px 10px;gap:6px}#nav b{font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis}#nav a.cta{padding:8px 9px;font-size:12.5px}#nav a.xlink[href]{padding:7px}}
 </style>
 <link rel="stylesheet" href="/theatre.css">
@@ -252,6 +254,7 @@ fieldset{flex-basis:100%;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap
     <div id="mine" hidden><p>We always start with your homepage. Leave a box empty and we will find that page for you.</p><ol></ol><button class="btn" type="button" id="find">Fill these in from my site</button></div>
   </form>
   <div class="status" role="status"></div>
+  <p class="count" id="scans" hidden></p>
 </div></section>
 <section class="sc right" id="town" data-scene="1"><div>
   <h2>Your website becomes a town.</h2>
@@ -662,9 +665,12 @@ $('mine').querySelector('ol').innerHTML=KINDS.map(([k,t,eg],i)=>`<li data-k="${k
 $('form').addEventListener('change',e=>{if(e.target.name=='mode')$('mine').hidden=$('form').mode.value!='mine'});
 $('find').onclick=async()=>{const u=$('url').value.trim();if(!u){$('url').focus();return msg('Add your website address first.',true)}if(busy)return;busy=true;lock(true);$('find').disabled=true;msg('Reading your homepage to find the best pages...');
  try{const t=await(await fetch('/api/scout?url='+encodeURIComponent(u))).text(),m=JSON.parse(t.trim().split('\n').at(-1));if(m.error)throw Error(m.error);const n=m.scout.picks.filter(Boolean).length;m.scout.picks.forEach((p,i)=>$('p'+i).value=p?p.url:'');msg(n==4?'Found all four. Change any you like, then open the shop.':n?`Found ${n} of 4. We will try again for the empty ones when you open the shop.`:'We found no clear links. Paste the pages yourself.')}catch(e){msg(e.message,true)}finally{busy=false;lock(false);$('find').disabled=false}};
-const newSite=()=>{ui.hide();$('card').hidden=true;shop.site.pages.forEach(p=>p.img.startsWith('blob:')&&URL.revokeObjectURL(p.img));scene.remove(shop.root);shop.root.traverse(o=>{if(o.geometry)o.geometry.dispose();for(const m of[].concat(o.material||[])){m.map?.dispose();m.dispose()}});shop=null;land.show(true);orbit.enabled=false;scene.fog.near=60;scene.fog.far=150;fly=null;document.body.classList.remove('app','done','panel');shut();$('hud').hidden=true;$('enter').hidden=false;scrollTo(0,0);$('url').select()};
+const newSite=()=>{loadCount();ui.hide();$('card').hidden=true;shop.site.pages.forEach(p=>p.img.startsWith('blob:')&&URL.revokeObjectURL(p.img));scene.remove(shop.root);shop.root.traverse(o=>{if(o.geometry)o.geometry.dispose();for(const m of[].concat(o.material||[])){m.map?.dispose();m.dispose()}});shop=null;land.show(true);orbit.enabled=false;scene.fog.near=60;scene.fog.far=150;fly=null;document.body.classList.remove('app','done','panel');shut();$('hud').hidden=true;$('enter').hidden=false;scrollTo(0,0);$('url').select()};
 document.addEventListener('click',async e=>{if(!e.target.closest('[data-coffee]'))return;try{(await import('/coffee.js')).coffee()}catch{}});
 $('again').onclick=async()=>{if(!shop)return;try{const m=await import('/coffee.js');if(m.firstTime()){m.coffee({gate:true,done:newSite});return}}catch{}newSite()};
+/* the real number of scans; anything we cannot read stays hidden rather than showing a made-up number */
+const loadCount=async()=>{try{const{scans:n}=await(await fetch('/api/count')).json(),e=$('scans');e.hidden=!(n>0);if(n>0)e.innerHTML=`<b>${n.toLocaleString('en-IN')}</b> website scan${n==1?'':'s'} so far`}catch{}};
+loadCount();
 const q=new URLSearchParams(location.search);if(q.get('url')){$('url').value=q.get('url');open(q.get('url'))}
 if(location.hash=='#debug')window.dbg={gfx:()=>renderer.soft?{ms:+renderer.ms.toFixed(1),size:renderer.W+'x'+renderer.H}:'webgl',cam:()=>{const s=new THREE.Spherical().setFromVector3(camera.position.clone().sub(orbit.target));return{r:+s.radius.toFixed(2),phi:+s.phi.toFixed(2),theta:+s.theta.toFixed(2),t:orbit.target.toArray().map(x=>+x.toFixed(1)),auto,roam}},land:()=>land,draw:n=>{let t=performance.now()/1000;for(let i=0;i<n;i++)draw(t+=.033,.033)},to(t){T=t;reset();for(let i=0;i<90;i++)draw(performance.now()/1000,.033);T=t},info:()=>({T,end:shop?.end,calls:(renderer.info||{render:{}}).render.calls,tri:(renderer.info||{render:{}}).render.triangles,signed:shop?.res.signed,later:shop?.res.later,flags:shop?.flags.length}),cost(){const a=performance.now();for(let i=0;i<30;i++)draw(performance.now()/1000,.016);renderer.getContext().finish();return(performance.now()-a)/30}};
 requestAnimationFrame(loop);
