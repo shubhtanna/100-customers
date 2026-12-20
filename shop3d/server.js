@@ -191,11 +191,18 @@ const packs=(dir='packs')=>import(require('url').pathToFileURL(PUB+'/'+dir+'/ind
 const shut=async(browser,prof)=>{if(browser?.connected)await limit(browser.close(),8000).catch(()=>browser.process()?.kill('SIGKILL'));if(prof){if(CLOUD)fs.rmSync(prof,{recursive:true,force:true,maxRetries:3});else setTimeout(()=>fs.rm(prof,{recursive:true,force:true,maxRetries:5,retryDelay:400},()=>{}),600)}};
 // The homepage's code, read without a browser. Empty when the site needs a browser to show anything.
 async function peek(home){try{const g=await grab(home.href,7000);if(g.status!==200)return null;const links=linksOf(g.html,g.url);return{url:new URL(g.url),html:g.html,title:titleOf(g.html),links}}catch{return null}}
+// Shopify stores publish which sizes can be bought, at /products/<name>.js. Public, read only; other shops are left alone.
+async function stockOf(p){try{const u=new URL(p.url),m=u.pathname.match(/^(.*\/products\/[^/.]+)\/?$/);if(!m)return;
+  const g=await grab(u.origin+m[1]+'.js',5000,'application/json');if(g.status!==200)return;const j=JSON.parse(g.html),V=j.variants||[];
+  const names=(j.options||[]).map(o=>typeof o==='string'?o:o.name),si=names.findIndex(n=>/size/i.test(n));if(si<0||V.length<2)return;
+  const picked=V.find(v=>String(v.id)===u.searchParams.get('variant'))||V[0],same=V.filter(v=>v.options.every((x,i)=>i===si||x===picked.options[i]));
+  p.stock={total:same.length,out:same.filter(v=>!v.available).map(v=>v.options[si]),in:same.filter(v=>v.available).map(v=>v.options[si]),price:Math.round(picked.price/100)}}catch{}}
+
 // list: pages the person chose themselves as [kind, url]. We find the ones they left out.
 async function visit(input,list,sure,send){
  const home=await checkUrl(input),mine={};
  for(const[k,x]of list){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(SLOTS.includes(k)&&u.href!==home.href&&!Object.values(mine).some(m=>m.url===u.href))mine[k]={url:u.href,text:'',own:1}}
- const id=crypto.createHash('sha1').update('v26|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
+ const id=crypto.createHash('sha1').update('v27|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5){const old=JSON.parse(fs.readFileSync(file,'utf8'));if(!old.failed.length)return send({done:pack(old)})}
  if(!SELF)await enter(send);
  let prof,browser,stop=false;send.off=()=>{stop=true;browser?.process()?.kill('SIGKILL')};const spent=()=>Date.now()-t0;
@@ -228,6 +235,7 @@ async function visit(input,list,sure,send){
   if(!plan.slot.product||!await jobs.product){const from=[...(jobs.collection&&await jobs.collection?got.collection.links:[]),...h.links],sells=p=>/(?:₹|\$|€|£|\brs\.?)\s?\d/i.test(p.raw||'')&&/add to (?:cart|bag|basket)|buy (?:it )?now|quantity|\bqty\b|out of stock|sold out/i.test(p.raw||'');
    for(const o of choose(from,real).rank.product.filter(o=>!plan.used.has(o.url)).slice(0,3)){if(stop||spent()>70000)break;plan.used.add(o.url);if(await load('product',o).then(()=>sells(got.product),()=>false)){plan.slot.product=o;jobs.product=Promise.resolve(true);break}delete got.product}}
   await Promise.all(SLOTS.map(async k=>{if(!plan.slot[k])return fill(k,plan.rank,plan.used,'missing');if(!await jobs[k]){failed.push(k);await fill(k,plan.rank,plan.used,'closed')}}));
+  if(got.product)await stockOf(got.product);
   const pages=[first];first.slot=0;SLOTS.forEach((k,i)=>{const p=got[k];if(p&&!pages.some(q=>q.url===p.url))pages.push({...p,slot:i+1})});pages.forEach(p=>delete p.links);
   const out={host,shop:true,chosen:Object.keys(mine).length>0,pages,found:plan.found,failed,swaps};fs.writeFileSync(file,JSON.stringify(out));console.log(out.host,pages.length+' pages',(spent()/1000).toFixed(1)+'s');
   send({done:{...out,pages:pages.map(p=>shown.has(p.slot)?{...p,img:''}:pack({pages:[p]}).pages[0])}});

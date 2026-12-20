@@ -3,6 +3,7 @@ const e=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt
 const LOOK={signed:['Would buy','#fff3c4','#8a6400'],later:['Would come back','#e3ebff','#2a4aa8'],left:['Left','#ffe1e4','#a8202b']};
 const STATE={yes:'Found',part:'Not clear',no:'Not found'},GRADE={yes:'Does its job',part:'Half done',no:'Not doing its job'};
 // o: {res, site, P, said, REASON, QS, ADVICE, groups, ids (who to include in "people"), title, audience}
+import {pageChecks} from './checks.js';
 export function buildReport(o){
  const{res,site,P,said,REASON,QS,ADVICE,groups}=o,pages=site.pages,when=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'});
  const ids=o.ids||P.filter(c=>res.V[c.id].out=='left').slice(0,12).map(c=>c.id);
@@ -30,7 +31,7 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th{text-align:left;fo
 <div class="tri"><div class="a"><b>${res.signed}</b>would buy</div><div class="b"><b>${res.later}</b>would come back</div><div class="c"><b>${res.left}</b>left</div></div>
 <p>${res.left?`${res.left==1?'The one person':`All ${res.left}`} who left ${res.left==1?'has':'have'} a reason you can check on your own pages.`:'Nobody left. Every shopper found what they needed most.'} All 100 came for something a shop like yours sells, so your real sales rate will be lower.</p>
 ${thumbs?`<div class="th">${thumbs}</div>`:''}
-<h2>Fix these first</h2><ol>${fixes}</ol>${res.fixes.length?`<p class="sm">If you fix all ${res.fixes.length}, about ${res.all.signed} of the same 100 would buy instead of ${res.signed}.</p>`:''}
+<h2>Fix these first</h2><ol>${fixes}</ol>${(({problems})=>problems.length?`<h2>Read on your pages</h2><ul>${problems.map(p=>`<li><b>${String(p.title).replace(/</g,'&lt;')}</b> ${String(p.detail).replace(/</g,'&lt;')}<br>${p.quotes.map(q=>`“${String(q.t).replace(/</g,'&lt;')}” (${q.page})`).join('<br>')}</li>`).join('')}</ul>`:'')(pageChecks(site))}${res.fixes.length?`<p class="sm">If you fix all ${res.fixes.length}, about ${res.all.signed} of the same 100 would buy instead of ${res.signed}.</p>`:''}
 <h2>Who bought and who left</h2><table><tr><th>Group</th><th>People</th><th>Buy</th><th>Back</th><th>Left</th><th>Main reason</th></tr>${grp}</table>
 <h2>Why people left</h2>${why.map(([q,n])=>`<div class="bar"><span>${e(REASON[q]||q)}</span><i style="width:${n/max*100}%"></i><b>${n}</b></div>`).join('')||'<p>Nobody left.</p>'}
 ${Object.keys(open).length?`<h2>The one question left</h2><p class="sm">These people like your shop. This is what stops them buying today.</p>${Object.entries(open).sort((a,b)=>b[1]-a[1]).map(([q,n])=>`<div class="bar soft"><span>${e(REASON[q]||q)}</span><i style="width:${n/Math.max(...Object.values(open))*100}%"></i><b>${n}</b></div>`).join('')}`:''}
