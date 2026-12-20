@@ -12,13 +12,13 @@ export function pageChecks(site){
  const add=(id,level,title,detail,quotes)=>out.push({id,level,title,detail,quotes});
  const prod=pages.findIndex(p=>p.kind==='product'),P=pages[prod];
 
- /* 1. stock: sizes that cannot be bought while the page promises the product ships */
+ /* 1. stock. Shops grey out a size that is gone and stay on one that is left, so "in stock" is true while any size remains.
+    It is only a contradiction when nothing can be bought and the page still says it ships. */
  const claim=all('product',/\bin stock\b|\bships? (?:in|within)\b|\bready to ship\b|\bdispatch(?:ed|es)? (?:in|within)\b/i,b=>b.z!=='foot'&&!/out of stock|not in stock/i.test(b.t))[0];
  const st=P?.stock;
- if(st?.total>1&&st.out.length){const n=st.out.length,all_=n===st.total;
-  if(claim)add('stock','high',all_?'Every size is sold out, but the page says it ships':`${n} of ${st.total} sizes are sold out, but the page says it ships`,
-   `Sold out on the day we read it: ${st.out.join(', ')}.${st.in.length?` Still available: ${st.in.join(', ')}.`:''} Change the line for sold-out sizes so nobody is promised a dispatch.`,[q(claim)]);
-  else if(n/st.total>=.5)add('stock','mid',`${n} of ${st.total} sizes are sold out`,`Sold out on the day we read it: ${st.out.join(', ')}.`,[])}
+ if(st?.total>1&&st.out.length){const n=st.out.length;
+  if(n===st.total&&claim)add('stock','high','Every size is sold out, but the page says it ships','No size could be bought on the day we read it. Change the line while it is sold out.',[q(claim)]);
+  else if(n/st.total>=.5)add('stock','mid',`${n} of ${st.total} sizes are sold out`,`On the day we read it, only ${st.in.join(', ')||'none'} could be bought. Shoppers in other sizes leave empty handed; a back-in-stock alert or a restock date keeps them.`,[])}
 
  /* 2. payment: the page promises safe payment but never says, in words, how you can pay */
  if(P){const WAY=/\bUPI\b|google ?pay|g ?pay\b|phone ?pe|paytm|cash on delivery|\bCOD\b|credit|debit|net ?banking|\bEMI\b|visa|mastercard|rupay|wallet|prepaid/i;
