@@ -82,4 +82,41 @@ export const limits={
   feel:['If it is always on sale, I do not know what it is worth.'],
   ask:['Tell me why it is reduced, and until when.'],
   back:['Show me the normal price, honestly.'],
-  added:'an honest reason for the discount',was:'did not trust the discount'}};
+  added:'an honest reason for the discount',was:'did not trust the discount'},
+ /* read off the page. Each is added only for the shoppers the research says it stops (mind.js), with its source. */
+ gone:{
+  reason:'Their size was sold out',
+  advice:['Say when your size comes back','Add a back-in-stock alert or a restock date beside the greyed-out sizes, and show the closest thing available in that size.'],
+  bad:['My size is gone.','Not in my size?'],
+  line:['My size was sold out.','I came for my size, and it was greyed out.'],
+  feel:['I will find it somewhere that has it.','I am not going to keep checking back.'],
+  ask:['Tell me when my size is back.'],back:['Message me when my size is in.'],
+  added:'the missing sizes back',was:'found their size sold out',
+  src:{t:'About two in three shoppers go to another retailer when an item is out of stock (AlixPartners, US fashion shoppers, 2024, as reported)',u:'https://sgbonline.com/study-out-of-stocks-drive-66-percent-of-consumers-to-another-retailer/'}},
+ returnfee:{
+  reason:'Returning it would cost money',
+  advice:['Say the return fee next to the promise','Put the fee, and when it applies, beside the returns line on the product page, so nobody meets it for the first time after ordering.'],
+  bad:['So returns cost money?','Easy, but not free.'],
+  line:['It says {t}, but the policy has a fee.','I read {t}, then found the charges.'],
+  feel:['I do not want to pay to send back something that does not fit.','The word easy made me think it was free.'],
+  ask:['Show me the fee before I buy.'],back:['Make the first return free and I will try.'],
+  added:'the return fee said up front',was:'did not like the return fee',
+  src:{t:'66% are put off buying by stricter returns rules, and half name a return fee as the most inconvenient part (Blue Yonder, global, 2025)',u:'https://www.businesswire.com/news/home/20250910157564/en/Blue-Yonder-Survey-Stricter-Returns-Policies-Deter-Global-Consumer-Spending'}},
+ nopayway:{
+  reason:'Could not tell how to pay',
+  advice:['Name UPI, cards and cash on delivery beside the buy button','Words or logos by the button answer it before checkout.'],
+  bad:['Pay how?','Is it only card?'],
+  line:['All I found was {t}.','It says {t}, but not how.'],
+  feel:['I did not want to find out at the last step.'],
+  ask:['Name the ways to pay next to the button.'],back:['Tell me you take my way of paying.'],
+  added:'the ways to pay named by the button',was:'could not tell how to pay',
+  src:{t:'19% left because they did not trust the site with card details and 9% for too few payment methods (Baymard, US, excluding browsers)',u:'https://baymard.com/blog/cart-abandonment-rate'}},
+ manyoffers:{
+  reason:'Too many offers to work out',
+  advice:['Lead with one offer','Show one main offer, or say plainly which ones combine and what this item costs after it.'],
+  bad:['Which offer is mine?','So what does it cost?'],
+  line:['I saw {t} and more, and could not tell what I would pay.'],
+  feel:['I will work it out later, or not at all.'],
+  ask:['Tell me the one price I will pay.'],back:['Make the offer simple and I will look again.'],
+  added:'one clear offer',was:'could not work out the offers',
+  src:{t:'Complex promotions raise confusion and lower purchase intention (International Journal of Consumer Studies, 2026)',u:'https://onlinelibrary.wiley.com/doi/10.1111/ijcs.70210'}}};

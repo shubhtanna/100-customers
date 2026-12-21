@@ -198,9 +198,29 @@ async function stockOf(p){try{const u=new URL(p.url),m=u.pathname.match(/^(.*\/p
   const picked=V.find(v=>String(v.id)===u.searchParams.get('variant'))||V[0],same=V.filter(v=>v.options.every((x,i)=>i===si||x===picked.options[i]));
   p.stock={total:same.length,out:same.filter(v=>!v.available).map(v=>v.options[si]),in:same.filter(v=>v.available).map(v=>v.options[si]),price:Math.round(picked.price/100)}}catch{}}
 
+// Only the pages the person pasted, one to five, of any kind. Nothing is added, guessed or swapped.
+const kindOf=u=>{const p=u.pathname.toLowerCase();return p==='/'?'home':/\/(products?|p|dp)\//.test(p)?'product':/\/(collections?|category|categories|shop)(\/|$)/.test(p)?'collection':/return|refund|exchange|shipping|terms/.test(p)?'returns':/about|our-story/.test(p)?'about':'other'};
+async function only(home,urls,send){
+ const list=[];for(const x of urls){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(list.length<5&&!list.some(v=>v.href===u.href))list.push(u)}
+ const id=crypto.createHash('sha1').update('v27|only|'+list.map(u=>u.href).join()).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
+ if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5)return send({done:pack(JSON.parse(fs.readFileSync(file,'utf8')))});
+ if(!SELF)await enter(send);
+ let prof,browser,stop=false;send.off=()=>{stop=true;browser?.process()?.kill('SIGKILL')};
+ try{prof=fs.mkdtempSync(path.join(TMP,'visit-'));fs.mkdirSync(dir,{recursive:true});if(!SELF)browser=await openBrowser(prof);
+  const pages=[];for(let n=0;n<list.length&&!stop;n++){send({step:`Opening your page ${n+1} of ${list.length}`,slot:n,label:'Page '+(n+1)});
+   const read=()=>capture(browser,list[n].href,dir,String(n),SELF?55000:45000);// a slow page or a dropped connection gets one more try
+   let p;try{p=await read().catch(e=>{if(stop)throw e;console.error('retrying page:',e.message);return read()})}catch(e){console.error('page:',e.message);throw Error(`We could not open ${list[n].href}. Check the link, or take it out.`)}
+   delete p.links;const kind=kindOf(new URL(p.url)),page={kind,label:LABEL[kind]||'Page',img:`/captures/${id}/${n}.jpg`,...p,slot:n};
+   if(kind==='product')await stockOf(page);pages.push(page);send({page:{slot:n,label:page.label,img:pack({pages:[page]}).pages[0].img}})}
+  const out={host:new URL(pages[0].url).hostname.replace(/^www\./,''),shop:true,chosen:true,pages,found:[...new Set(pages.map(p=>p.kind))],failed:[],swaps:[]};
+  fs.writeFileSync(file,JSON.stringify(out));console.log(out.host,'chosen',pages.length+' pages',((Date.now()-t0)/1000).toFixed(1)+'s');
+  send({done:{...out,pages:pages.map(p=>({...p,img:''}))}});
+ }finally{stop=true;await shut(browser,prof);if(!SELF)leave()}}
+
 // list: pages the person chose themselves as [kind, url]. We find the ones they left out.
 async function visit(input,list,sure,send){
  const home=await checkUrl(input),mine={};
+ const picked=list.filter(([k])=>k==='page').map(x=>x[1]);if(picked.length)return only(home,picked,send);
  for(const[k,x]of list){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(SLOTS.includes(k)&&u.href!==home.href&&!Object.values(mine).some(m=>m.url===u.href))mine[k]={url:u.href,text:'',own:1}}
  const id=crypto.createHash('sha1').update('v27|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5){const old=JSON.parse(fs.readFileSync(file,'utf8'));if(!old.failed.length)return send({done:pack(old)})}

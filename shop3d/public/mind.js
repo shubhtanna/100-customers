@@ -96,11 +96,19 @@ export function judge(q,c,A,know){const T=A.terms,k=know[q],got=k&&k.s>=.5&&!k.o
 // Things nobody asks about first, but that stop a sale when they appear.
 const same=(a,b)=>{a=a.toLowerCase().slice(0,24);b=b.toLowerCase();return a.length>6&&(b.includes(a)||a.includes(b.slice(0,24)))};
 export function surprises(c,A,know){const T=A.terms,L=[],seen=x=>x&&know['@'+x.pg]!==undefined&&know['@'+x.pg]>=x.si?x:null,own=c.wish&&know['@'+c.wish.pg]!==undefined?{...c.wish,t:c.wish.price}:null,opened=seen(T.price),p=own||opened;
- if(seen(T.soldOut))L.push({q:'soldout',why:'soldout',f:T.soldOut,w:(c.wish?same(c.wish.n,T.product?.n||''):c.ti==0)?1.1:.15});
+ if(seen(T.soldOut)&&!T.issues?.gone)L.push({q:'soldout',why:'soldout',f:T.soldOut,w:(c.wish?same(c.wish.n,T.product?.n||''):c.ti==0)?1.1:.15});
  // extra cost at the end is the most common reason to drop an order (Baymard 2026)
  const f=T.freeOver,fee=T.fee;if(p&&seen(f)&&f.min>p.amt)L.push({q:'shipcost',why:'shipcost',f,w:.15+c.thrift*.75});else if(p&&seen(fee)&&(!fee.below||p.amt<fee.below)&&!(f&&f.min<=p.amt))L.push({q:'shipcost',why:'shipcost',f:fee,w:.12+c.thrift*.7*Math.min(1,fee.amt/p.amt*5)});
  if(opened&&opened.off>=60&&c.care>.5&&judge('proof',c,A,know).st!='ok')L.push({q:'fakesale',why:'fakesale',f:opened.offAt||opened,w:.45});
  const X=T.clash;if(X&&seen(X.a)&&seen(X.b)&&c.care>.3)L.push({q:'clash',why:'clash',f:{...X.a,t2:X.b.t,other:X.b},w:.06+c.care*.42});
+ /* problems read off the page. Each stops only the people the research says it stops, and only once they have seen that part */
+ const I=T.issues||{},roll=(c.id*37+11)%100,see=f=>f&&seen(f);
+ // whose size is gone: each person has one size. Of those who miss theirs, two in three go elsewhere and one waits
+ if(see(I.gone)&&roll<I.gone.share*100)L.push({q:'gone',why:'gone',f:I.gone,w:c.id%3?1.15:.25});
+ // the rest only reach the share the research gives: half of those who care about returns name a fee, about one in five worries over paying
+ if(see(I.fees)&&!c.noReturns&&(c.needs.returns||0)>=.35&&c.id%2==0)L.push({q:'returnfee',why:'returnfee',f:I.fees,w:.26});
+ if(see(I.nopayway)&&(c.needs.payment||0)>=.25&&c.id%5==0)L.push({q:'nopayway',why:'nopayway',f:I.nopayway,w:.3});
+ if(see(I.manyoffers)&&c.thrift>.6&&c.id%4==0)L.push({q:'manyoffers',why:'manyoffers',f:I.manyoffers,w:.24});
  return L.filter(x=>!A.solved?.[x.q])}
 
 /* ---------- the verdict, after looking around ---------- */
