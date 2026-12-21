@@ -90,9 +90,12 @@ function inspect({MAXH,VW}){
   // many shops print the price beside the link, inside the same small card
   if(!cost)for(let c=a.parentElement,k=0;c&&c!==document.body&&k<4;c=c.parentElement,k++){const w=c.textContent;if(w.length>320)break;if(money.test(w)&&new Set([...c.querySelectorAll('a[href]')].map(x=>x.href)).size<3&&c.querySelector('img,picture,[style*=url]')){cost=1;break}}
   links.push([t.slice(0,60),u.href,cost])}}catch{}}
+ // every way to reach the shop and every policy link, with the words a person sees on it (icons have none)
+ const reach=[];for(const a of document.querySelectorAll('a[href]')){if(reach.length>=60)break;const h=a.getAttribute('href')||'',ty=/^mailto:/i.test(h)?'email':/^tel:/i.test(h)?'phone':/wa\.me|whatsapp/i.test(h)?'whatsapp':/instagram\.com/i.test(h)?'instagram':/(?:facebook|twitter|x|linkedin|youtube)\.com\//i.test(h)?'social':/contact|support|help/i.test(h)?'contact':/refund|return|exchange|privacy|terms|shipping|polic/i.test(h)?'policy':'';if(!ty)continue;
+  reach.push({type:ty,text:flat(a.innerText||'').slice(0,60),label:flat(a.getAttribute('aria-label')||a.title||'').slice(0,60),foot:a.closest('footer,[role=contentinfo]')?1:0,seen:vis(a)?1:0,href:h.slice(0,140)})}
  const meta=n=>flat(document.querySelector(`meta[name="${n}"],meta[property="${n}"]`)?.content||'').slice(0,300),brand=meta('og:site_name');
  const main=i=>blocks.filter(b=>b.s==i&&b.z=='main');
- return{H,lang:(document.documentElement.lang||'').toLowerCase(),title:flat(document.title).slice(0,160),desc:meta('description')||meta('og:description'),brand,links,blocks,video:document.querySelectorAll('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length,
+ return{H,reach,lang:(document.documentElement.lang||'').toLowerCase(),title:flat(document.title).slice(0,160),desc:meta('description')||meta('og:description'),brand,links,blocks,video:document.querySelectorAll('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length,
   // a second, separate reading of the page, used only to double-check quotes
   raw:flat(document.body.innerText).slice(0,60000),
   sections:S.map((s,i)=>{const m=main(i),text=m.map(b=>b.t).join(' | '),good=b=>b.t.length>3&&!location.hostname.replace(/[^a-z0-9]/g,'').includes(b.t.toLowerCase().replace(/[^a-z0-9]/g,'')||'~')&&/[a-z\u0900-\u097f]{3}/i.test(b.t)&&!/^[₹$€£\d\s.,%+-]+$/.test(b.t),h=(!i&&m.filter(b=>b.k=='h1'&&good(b)&&b.t.split(' ').length>1).sort((a,b)=>b.f-a.f)[0])||m.filter(b=>(b.k=='h1'||b.k=='head')&&good(b)).sort((a,b)=>b.f-a.f||a.y-b.y)[0]||m.filter(b=>b.k=='text'&&good(b)&&b.f>=20&&b.t.length<160).sort((a,b)=>b.f-a.f||a.y-b.y)[0];
@@ -194,7 +197,11 @@ async function peek(home){try{const g=await grab(home.href,7000);if(g.status!==2
 // Shopify stores publish which sizes can be bought, at /products/<name>.js. Public, read only; other shops are left alone.
 async function stockOf(p){try{const u=new URL(p.url),m=u.pathname.match(/^(.*\/products\/[^/.]+)\/?$/);if(!m)return;
   const g=await grab(u.origin+m[1]+'.js',5000,'application/json');if(g.status!==200)return;const j=JSON.parse(g.html),V=j.variants||[];
-  const names=(j.options||[]).map(o=>typeof o==='string'?o:o.name),si=names.findIndex(n=>/size/i.test(n));if(si<0||V.length<2)return;
+  const names=(j.options||[]).map(o=>typeof o==='string'?o:o.name),si=names.findIndex(n=>/size/i.test(n));
+  /* the option a shopper lands on (Shopify opens the first one that can be bought) and the cheapest one */
+  const first=V.find(v=>String(v.id)===u.searchParams.get('variant'))||V.find(v=>v.available)||V[0],cheap=V.reduce((a,v)=>v.price<a.price?v:a,V[0]);
+  if(V.length>1&&first)p.offer={title:String(first.title||'').slice(0,80),price:Math.round(first.price/100),low:Math.round(cheap.price/100),lowTitle:String(cheap.title||'').slice(0,80)};
+  if(si<0||V.length<2)return;
   const picked=V.find(v=>String(v.id)===u.searchParams.get('variant'))||V[0],same=V.filter(v=>v.options.every((x,i)=>i===si||x===picked.options[i]));
   p.stock={total:same.length,out:same.filter(v=>!v.available).map(v=>v.options[si]),in:same.filter(v=>v.available).map(v=>v.options[si]),price:Math.round(picked.price/100)}}catch{}}
 
@@ -202,7 +209,7 @@ async function stockOf(p){try{const u=new URL(p.url),m=u.pathname.match(/^(.*\/p
 const kindOf=u=>{const p=u.pathname.toLowerCase();return p==='/'?'home':/\/(products?|p|dp)\//.test(p)?'product':/\/(collections?|category|categories|shop)(\/|$)/.test(p)?'collection':/return|refund|exchange|shipping|terms/.test(p)?'returns':/about|our-story/.test(p)?'about':'other'};
 async function only(home,urls,send){
  const list=[];for(const x of urls){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(list.length<5&&!list.some(v=>v.href===u.href))list.push(u)}
- const id=crypto.createHash('sha1').update('v27|only|'+list.map(u=>u.href).join()).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
+ const id=crypto.createHash('sha1').update('v28|only|'+list.map(u=>u.href).join()).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5)return send({done:pack(JSON.parse(fs.readFileSync(file,'utf8')))});
  if(!SELF)await enter(send);
  let prof,browser,stop=false;send.off=()=>{stop=true;browser?.process()?.kill('SIGKILL')};
@@ -222,7 +229,7 @@ async function visit(input,list,sure,send){
  const home=await checkUrl(input),mine={};
  const picked=list.filter(([k])=>k==='page').map(x=>x[1]);if(picked.length)return only(home,picked,send);
  for(const[k,x]of list){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(SLOTS.includes(k)&&u.href!==home.href&&!Object.values(mine).some(m=>m.url===u.href))mine[k]={url:u.href,text:'',own:1}}
- const id=crypto.createHash('sha1').update('v27|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
+ const id=crypto.createHash('sha1').update('v28|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5){const old=JSON.parse(fs.readFileSync(file,'utf8'));if(!old.failed.length)return send({done:pack(old)})}
  if(!SELF)await enter(send);
  let prof,browser,stop=false;send.off=()=>{stop=true;browser?.process()?.kill('SIGKILL')};const spent=()=>Date.now()-t0;
