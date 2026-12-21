@@ -90,12 +90,9 @@ function inspect({MAXH,VW}){
   // many shops print the price beside the link, inside the same small card
   if(!cost)for(let c=a.parentElement,k=0;c&&c!==document.body&&k<4;c=c.parentElement,k++){const w=c.textContent;if(w.length>320)break;if(money.test(w)&&new Set([...c.querySelectorAll('a[href]')].map(x=>x.href)).size<3&&c.querySelector('img,picture,[style*=url]')){cost=1;break}}
   links.push([t.slice(0,60),u.href,cost])}}catch{}}
- // every way to reach the shop and every policy link, with the words a person sees on it (icons have none)
- const reach=[];for(const a of document.querySelectorAll('a[href]')){if(reach.length>=60)break;const h=a.getAttribute('href')||'',ty=/^mailto:/i.test(h)?'email':/^tel:/i.test(h)?'phone':/wa\.me|whatsapp/i.test(h)?'whatsapp':/instagram\.com/i.test(h)?'instagram':/(?:facebook|twitter|x|linkedin|youtube)\.com\//i.test(h)?'social':/contact|support|help/i.test(h)?'contact':/refund|return|exchange|privacy|terms|shipping|polic/i.test(h)?'policy':'';if(!ty)continue;
-  reach.push({type:ty,text:flat(a.innerText||'').slice(0,60),label:flat(a.getAttribute('aria-label')||a.title||'').slice(0,60),foot:a.closest('footer,[role=contentinfo]')?1:0,seen:vis(a)?1:0,href:h.slice(0,140)})}
  const meta=n=>flat(document.querySelector(`meta[name="${n}"],meta[property="${n}"]`)?.content||'').slice(0,300),brand=meta('og:site_name');
  const main=i=>blocks.filter(b=>b.s==i&&b.z=='main');
- return{H,reach,lang:(document.documentElement.lang||'').toLowerCase(),title:flat(document.title).slice(0,160),desc:meta('description')||meta('og:description'),brand,links,blocks,video:document.querySelectorAll('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length,
+ return{H,lang:(document.documentElement.lang||'').toLowerCase(),title:flat(document.title).slice(0,160),desc:meta('description')||meta('og:description'),brand,links,blocks,video:document.querySelectorAll('video,iframe[src*="youtube"],iframe[src*="vimeo"]').length,
   // a second, separate reading of the page, used only to double-check quotes
   raw:flat(document.body.innerText).slice(0,60000),
   sections:S.map((s,i)=>{const m=main(i),text=m.map(b=>b.t).join(' | '),good=b=>b.t.length>3&&!location.hostname.replace(/[^a-z0-9]/g,'').includes(b.t.toLowerCase().replace(/[^a-z0-9]/g,'')||'~')&&/[a-z\u0900-\u097f]{3}/i.test(b.t)&&!/^[₹$€£\d\s.,%+-]+$/.test(b.t),h=(!i&&m.filter(b=>b.k=='h1'&&good(b)&&b.t.split(' ').length>1).sort((a,b)=>b.f-a.f)[0])||m.filter(b=>(b.k=='h1'||b.k=='head')&&good(b)).sort((a,b)=>b.f-a.f||a.y-b.y)[0]||m.filter(b=>b.k=='text'&&good(b)&&b.f>=20&&b.t.length<160).sort((a,b)=>b.f-a.f||a.y-b.y)[0];
@@ -194,42 +191,11 @@ const packs=(dir='packs')=>import(require('url').pathToFileURL(PUB+'/'+dir+'/ind
 const shut=async(browser,prof)=>{if(browser?.connected)await limit(browser.close(),8000).catch(()=>browser.process()?.kill('SIGKILL'));if(prof){if(CLOUD)fs.rmSync(prof,{recursive:true,force:true,maxRetries:3});else setTimeout(()=>fs.rm(prof,{recursive:true,force:true,maxRetries:5,retryDelay:400},()=>{}),600)}};
 // The homepage's code, read without a browser. Empty when the site needs a browser to show anything.
 async function peek(home){try{const g=await grab(home.href,7000);if(g.status!==200)return null;const links=linksOf(g.html,g.url);return{url:new URL(g.url),html:g.html,title:titleOf(g.html),links}}catch{return null}}
-// Shopify stores publish which sizes can be bought, at /products/<name>.js. Public, read only; other shops are left alone.
-async function stockOf(p){try{const u=new URL(p.url),m=u.pathname.match(/^(.*\/products\/[^/.]+)\/?$/);if(!m)return;
-  const g=await grab(u.origin+m[1]+'.js',5000,'application/json');if(g.status!==200)return;const j=JSON.parse(g.html),V=j.variants||[];
-  const names=(j.options||[]).map(o=>typeof o==='string'?o:o.name),si=names.findIndex(n=>/size/i.test(n));
-  /* the option a shopper lands on (Shopify opens the first one that can be bought) and the cheapest one */
-  const first=V.find(v=>String(v.id)===u.searchParams.get('variant'))||V.find(v=>v.available)||V[0],cheap=V.reduce((a,v)=>v.price<a.price?v:a,V[0]);
-  if(V.length>1&&first)p.offer={title:String(first.title||'').slice(0,80),price:Math.round(first.price/100),low:Math.round(cheap.price/100),lowTitle:String(cheap.title||'').slice(0,80)};
-  if(si<0||V.length<2)return;
-  const picked=V.find(v=>String(v.id)===u.searchParams.get('variant'))||V[0],same=V.filter(v=>v.options.every((x,i)=>i===si||x===picked.options[i]));
-  p.stock={total:same.length,out:same.filter(v=>!v.available).map(v=>v.options[si]),in:same.filter(v=>v.available).map(v=>v.options[si]),price:Math.round(picked.price/100)}}catch{}}
-
-// Only the pages the person pasted, one to five, of any kind. Nothing is added, guessed or swapped.
-const kindOf=u=>{const p=u.pathname.toLowerCase();return p==='/'?'home':/\/(products?|p|dp)\//.test(p)?'product':/\/(collections?|category|categories|shop)(\/|$)/.test(p)?'collection':/return|refund|exchange|shipping|terms/.test(p)?'returns':/about|our-story/.test(p)?'about':'other'};
-async function only(home,urls,send){
- const list=[];for(const x of urls){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(list.length<5&&!list.some(v=>v.href===u.href))list.push(u)}
- const id=crypto.createHash('sha1').update('v28|only|'+list.map(u=>u.href).join()).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
- if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5)return send({done:pack(JSON.parse(fs.readFileSync(file,'utf8')))});
- if(!SELF)await enter(send);
- let prof,browser,stop=false;send.off=()=>{stop=true;browser?.process()?.kill('SIGKILL')};
- try{prof=fs.mkdtempSync(path.join(TMP,'visit-'));fs.mkdirSync(dir,{recursive:true});if(!SELF)browser=await openBrowser(prof);
-  const pages=[];for(let n=0;n<list.length&&!stop;n++){send({step:`Opening your page ${n+1} of ${list.length}`,slot:n,label:'Page '+(n+1)});
-   const read=()=>capture(browser,list[n].href,dir,String(n),SELF?55000:45000);// a slow page or a dropped connection gets one more try
-   let p;try{p=await read().catch(e=>{if(stop)throw e;console.error('retrying page:',e.message);return read()})}catch(e){console.error('page:',e.message);throw Error(`We could not open ${list[n].href}. Check the link, or take it out.`)}
-   delete p.links;const kind=kindOf(new URL(p.url)),page={kind,label:LABEL[kind]||'Page',img:`/captures/${id}/${n}.jpg`,...p,slot:n};
-   if(kind==='product')await stockOf(page);pages.push(page);send({page:{slot:n,label:page.label,img:pack({pages:[page]}).pages[0].img}})}
-  const out={host:new URL(pages[0].url).hostname.replace(/^www\./,''),shop:true,chosen:true,pages,found:[...new Set(pages.map(p=>p.kind))],failed:[],swaps:[]};
-  fs.writeFileSync(file,JSON.stringify(out));console.log(out.host,'chosen',pages.length+' pages',((Date.now()-t0)/1000).toFixed(1)+'s');
-  send({done:{...out,pages:pages.map(p=>({...p,img:''}))}});
- }finally{stop=true;await shut(browser,prof);if(!SELF)leave()}}
-
 // list: pages the person chose themselves as [kind, url]. We find the ones they left out.
 async function visit(input,list,sure,send){
  const home=await checkUrl(input),mine={};
- const picked=list.filter(([k])=>k==='page').map(x=>x[1]);if(picked.length)return only(home,picked,send);
  for(const[k,x]of list){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(SLOTS.includes(k)&&u.href!==home.href&&!Object.values(mine).some(m=>m.url===u.href))mine[k]={url:u.href,text:'',own:1}}
- const id=crypto.createHash('sha1').update('v28|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
+ const id=crypto.createHash('sha1').update('v26|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5){const old=JSON.parse(fs.readFileSync(file,'utf8'));if(!old.failed.length)return send({done:pack(old)})}
  if(!SELF)await enter(send);
  let prof,browser,stop=false;send.off=()=>{stop=true;browser?.process()?.kill('SIGKILL')};const spent=()=>Date.now()-t0;
@@ -262,7 +228,6 @@ async function visit(input,list,sure,send){
   if(!plan.slot.product||!await jobs.product){const from=[...(jobs.collection&&await jobs.collection?got.collection.links:[]),...h.links],sells=p=>/(?:₹|\$|€|£|\brs\.?)\s?\d/i.test(p.raw||'')&&/add to (?:cart|bag|basket)|buy (?:it )?now|quantity|\bqty\b|out of stock|sold out/i.test(p.raw||'');
    for(const o of choose(from,real).rank.product.filter(o=>!plan.used.has(o.url)).slice(0,3)){if(stop||spent()>70000)break;plan.used.add(o.url);if(await load('product',o).then(()=>sells(got.product),()=>false)){plan.slot.product=o;jobs.product=Promise.resolve(true);break}delete got.product}}
   await Promise.all(SLOTS.map(async k=>{if(!plan.slot[k])return fill(k,plan.rank,plan.used,'missing');if(!await jobs[k]){failed.push(k);await fill(k,plan.rank,plan.used,'closed')}}));
-  if(got.product)await stockOf(got.product);
   const pages=[first];first.slot=0;SLOTS.forEach((k,i)=>{const p=got[k];if(p&&!pages.some(q=>q.url===p.url))pages.push({...p,slot:i+1})});pages.forEach(p=>delete p.links);
   const out={host,shop:true,chosen:Object.keys(mine).length>0,pages,found:plan.found,failed,swaps};fs.writeFileSync(file,JSON.stringify(out));console.log(out.host,pages.length+' pages',(spent()/1000).toFixed(1)+'s');
   send({done:{...out,pages:pages.map(p=>shown.has(p.slot)?{...p,img:''}:pack({pages:[p]}).pages[0])}});
