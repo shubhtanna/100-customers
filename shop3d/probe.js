@@ -7,6 +7,8 @@
    move to another page is stopped before it leaves the browser, so nothing is ever added or bought. */
 
 const SOCIAL=/(?:^|\.)(instagram|facebook|twitter|x|linkedin|youtube|youtu|pinterest|threads|snapchat|tiktok|telegram|t|wa|whatsapp)\.(?:com|be|me|net)$/i;
+/* buttons the bot never presses, whatever the page says: accounts, mailing lists, payments, anything that sends or saves */
+const NEVER=/log ?in|sign ?in|sign ?up|register|create account|subscribe|newsletter|submit|send|apply (?:coupon|code)|place (?:your )?order|pay(?:ment)? now|pay securely|continue to pay|verify|otp|save|delete|remove|clear|unsubscribe/i;
 const BLOCKED=/\/cart\/(?:add|change|update|clear)|add[-_]?to[-_]?cart|\/checkouts?(?:[/?#]|$)/i;
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),dbg=m=>{if(process.env.PROBE_DEBUG)console.log('   signal:',String(m).slice(0,300))};
 const OPENED='[role=dialog]:not([hidden]),[aria-modal=true],[class*=drawer i][class*=open i],[class*=cart i][class*=open i],[class*=modal i][class*=open i],[class*=toast i],[class*=notification i],[class*=snackbar i],[class*=error i],.mini-cart';
@@ -29,12 +31,12 @@ function collect(){
  for(const e of document.querySelectorAll('a[href],button,[role=button],[role=tab],[role=menuitem],summary,input[type=button],input[type=submit],[aria-expanded],[aria-haspopup]')){
   if(seen.has(e)||!vis(e)||e.closest('[hidden],[aria-hidden=true]')&&!e.closest('nav,header'))continue;seen.add(e);
   if(e.tagName=='INPUT'&&e.type=='submit')continue;/* a form button: never touched */
-  if(e.closest('form')&&e.tagName=='BUTTON'&&(e.type||'submit')=='submit'&&!/add to (?:cart|bag|basket)|buy now/i.test(lab(e)))continue;
+  if(e.closest('form')&&e.tagName=='BUTTON'&&(e.type||'submit')=='submit'&&!/add to (?:cart|bag|basket)|buy (?:it )?now|check ?out|proceed to checkout/i.test(lab(e)))continue;
   const href=e.tagName=='A'?e.getAttribute('href')||'':'',label=lab(e),l=label.toLowerCase();let host='';try{if(href&&!/^(#|javascript:|mailto:|tel:)/i.test(href))host=new URL(href,location.href).hostname.replace(/^www\./,'')}catch{}
   let role='other';
   const social=SOCIAL_RE.test(host)||/\b(instagram|facebook|twitter|linkedin|youtube|pinterest|whatsapp|tiktok|telegram|snapchat|threads)\b/.test(l)&&(e.tagName=='A');
   if(/add to (?:cart|bag|basket)|buy (?:it )?now|order now/i.test(label)&&!href.startsWith('mailto:'))role='cart';
-  else if(/check ?out|proceed to (?:payment|pay)|place (?:your )?order|pay now/i.test(label)||/\/checkouts?(?:[/?#]|$)/i.test(href))role='checkout';
+  else if(/check ?out|proceed to checkout|go to checkout/i.test(label)||/\/checkouts?(?:[/?#]|$)/i.test(href))role='checkout';
   else if(social)role='social';
   else if(e.getAttribute('role')=='tab')role='tab';
   else if(e.hasAttribute('aria-expanded')||e.tagName=='SUMMARY'||e.hasAttribute('aria-controls')||e.hasAttribute('aria-haspopup')||/^(?:menu|open menu|close menu|navigation|toggle (?:menu|navigation))$/.test(l)||/hamburger|nav-?toggle|menu-?toggle|dropdown-?toggle|accordion/i.test(e.className+' '+e.id))role=e.tagName=='A'&&href&&!/^(#|javascript:)/.test(href)?'link':'toggle';
@@ -73,7 +75,7 @@ async function probe(page,opts={}){
  try{
   await page.evaluate(`window.SOCIAL_RE=${SOCIAL.toString()}`);
   const list=await page.evaluate(collect);
-  const cap={cart:5,checkout:4,social:8,toggle:14,tab:8,anchor:8,link:12,plink:8,button:8};const use={};
+  const cap={cart:5,checkout:4,social:8,toggle:14,tab:8,anchor:8,link:20,plink:8,button:8};const use={};
   /* a tab that is already selected has nothing to show when clicked */
   const picked=list.filter(c=>c.role!=='other'&&!(c.role==='tab'&&c.selected)&&(use[c.role]=(use[c.role]||0)+1)<=cap[c.role]);
   const home=page.url().split('#')[0];page.__probe={block:false,blocked:[],home};
@@ -99,6 +101,7 @@ async function probe(page,opts={}){
    if(q.covered&&q.inView&&['cart','checkout','toggle','tab','button','plink'].includes(c.role)&&!q.media&&!q.slide){c.coveredBy=q.by||'another element'}
    if(c.disabled){if(c.role==='cart'&&!hint)say('disabled','mid','cart',c,`“${c.label}” is greyed out and nothing says why`,'A shopper cannot tell whether the item is sold out or they missed a step. Say why, next to the button.');else worked[c.role]++;continue}
    if(q.covered&&q.inView&&!c.coveredBy)continue;/* covered by a picture or a stacked slide: not judged */
+   if(NEVER.test(c.label)&&c.role!=='cart'){continue}
    if(c.role==='cart'||c.role==='checkout'){if(cart)todo.push(c);continue}
    todo.push(c)}
   /* pass 2: the clicks. Controls that open a layer over the page (cart, search, menu) go last, and are closed again */

@@ -11,7 +11,7 @@ let base,browser;
 test.before(async()=>{if(skip)return;await new Promise(ok=>server.listen(0,'127.0.0.1',ok));base='http://127.0.0.1:'+server.address().port;browser=await puppeteer.launch({executablePath:EXE,headless:true,args:['--no-sandbox','--disable-gpu']})});
 test.after(async()=>{await browser?.close();server.close()});
 async function run(name,opts){const page=await browser.newPage();await page.setViewport({width:1280,height:800});await page.setRequestInterception(true);watch(page);
- page.on('request',q=>{if(guard(page,q))return;q.continue().catch(()=>{})});await page.goto(base+'/'+name,{waitUntil:'load'});const r=await probe(page,{quick:true,...opts});await page.close();return r}
+ page.on('request',q=>{if(guard(page,q))return;q.continue().catch(()=>{})});await page.goto(base+'/'+name,{waitUntil:'load'});const r=await probe(page,{quick:true,...opts});r.title=await page.title();await page.close();return r}
 const by=r=>Object.fromEntries(r.problems.map(p=>[p.label,p.id]));
 
 test('a shop where everything works gets no complaint',{skip},async()=>{posts.length=0;
@@ -39,7 +39,7 @@ test('every finding quotes the control by its words and tells the shopper-side e
  assert.equal(r.problems[0].level,'high','the most serious come first')});
 
 test('buttons that work in unusual ways are not called broken: pop-ups after a delay, "select a size" notes, animated folds, sold-out buttons',{skip},async()=>{posts.length=0;
- const r=await run('tricky.html',{cart:true});assert.deepEqual(r.problems.map(p=>`${p.label}: ${p.id}`),[]);assert.ok(r.total>=6,'it tried them: '+r.total);assert.deepEqual(posts,[])});
+ const r=await run('tricky.html',{cart:true});assert.deepEqual(r.problems.map(p=>`${p.label}: ${p.id}`),[]);assert.ok(r.total>=6,'it tried them: '+r.total);assert.deepEqual(posts,[]);assert.equal(r.title,'Tricky but fine','Subscribe, Log in, Pay now and Send message were never pressed')});
 
 test('when the shop\'s own scripts did not load, nothing is called dead: it is reported as unsure',{skip},async()=>{
  const r=await run('offline.html',{cart:true});assert.equal(r.partial,true);assert.ok(r.failedScripts>=1);

@@ -1,6 +1,6 @@
 // Opens a public website in the installed browser and returns its pages cut into sections.
 const http=require('http'),https=require('https'),zlib=require('zlib'),fs=require('fs'),os=require('os'),path=require('path'),DNS=require('dns'),dns=DNS.promises,net=require('net'),crypto=require('crypto');
-const puppeteer=require('puppeteer-core');
+const puppeteer=require('puppeteer-core'),{probe,guard,watch}=require('./probe.js');
 const{record,count}=require('./log.js');
 // On Vercel only /tmp can be written, and another machine may answer the next request, so pictures travel inside the answer.
 const CLOUD=!!process.env.VERCEL,BASE=CLOUD?'/tmp/shop3d':__dirname;
@@ -144,7 +144,7 @@ const soldHere=h=>/cdn\.shopify\.com|woocommerce|\/cart\b|bigcommerce|magento/i.
 
 // A slow page must never hold up the whole visit.
 const limit=(p,ms)=>{let t;return Promise.race([p,new Promise((_,n)=>t=setTimeout(()=>n(Error('too slow')),ms))]).finally(()=>clearTimeout(t))};
-const capture=(browser,url,dir,name,ms=45000)=>browser?limit(open1(browser,url,dir,name),ms):far(url,ms);
+const capture=(browser,url,dir,name,ms=45000)=>browser?limit(open1(browser,url,dir,name,Date.now()+ms),ms):far(url,ms);
 // Live on Vercel, every page is opened by its own machine, so five pages load side by side and busy sites get a whole processor.
 const SELF=process.env.VERCEL_ENV==='production'&&process.env.VERCEL_PROJECT_PRODUCTION_URL;
 // There are eight identical page openers. A link always tries the same one first, so a kept copy is found; if that one is busy, the next takes it.
@@ -158,11 +158,13 @@ async function onePage(input){const u=await checkUrl(input);if(inside)throw Erro
 const TRACK=/(^|\.)(google-analytics|googletagmanager|googleadservices|googlesyndication|doubleclick|google|hotjar|clarity|bing|facebook|snapchat|sc-static|tiktok|pinterest|linkedin|licdn|twitter|ads-twitter|criteo|taboola|outbrain|trackier|branch|appsflyer|adjust|mixpanel|amplitude|segment|intercom|intercomcdn|haptikapi|haptik|gokwik|bikayi|easyinsights|auditzy|webengage|moengage|clevertap|smartech|netcoresmartech|shopifysvc|klaviyo|omnisend|privy|attn|tawk|zendesk|zdassets|freshchat|freshworks|gorgias|crisp|drift|driftt|tidio|onesignal|pushowl|pushengage|izooto|wisepops|optimonk|sentry|sentry-cdn|newrelic|nr-data|bugsnag|datadoghq|fullstory|mouseflow|luckyorange|visualwebsiteoptimizer|optimizely|quantserve|scorecardresearch|razorpay)\.(com|io|net|ms|app|me|to|co|chat|in|ai|co\.in)$/i;
 // Pay buttons, visitor tracking and the like, served from the shop's own address.
 const EXTRA=/\/(wpm@|web-pixels|shopifycloud\/(web-pixels|shop-js|portable-wallets|perf-kit|checkout-web|consent|trekkie|storefront-forms|privacy-banner|shopify_pay))|trekkie|shop_events_listener|preview-bar|\/sandbox\/|\/monorail|\/(gtm|gtag|fbevents|pixel)\.js|boomerang|consent-tracking/i;
-async function open1(browser,url,dir,name){
+async function open1(browser,url,dir,name,deadline=Date.now()+45000){
  // every page gets its own window: a tab in the background does not draw, so its lazy pictures would never load
  const page=CLOUD?await browser.newPage():await browser.newPage({type:'window'}).catch(()=>browser.newPage()),own=apex(new URL(url).hostname);
+ watch(page);page.__stopped=new Set();/* addresses we stop on purpose, so they are not mistaken for a script that failed to load */
+ const stop=q=>{page.__stopped.add(q.url());return q.abort()};
  try{await page.setViewport({width:VW,height:800});await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);await page.setRequestInterception(true);await page.setCacheEnabled(true);const top=page.mainFrame();
-  page.on('request',async q=>{try{const u=new URL(q.url());if(/^(media|ping|eventsource|prefetch|manifest|cspviolationreport)$/.test(q.resourceType())||q.resourceType()==='document'&&q.frame()!==top||EXTRA.test(u.pathname)||TRACK.test(u.hostname)&&apex(u.hostname)!==own)return await q.abort();if(u.protocol==='data:'||u.protocol==='blob:')return await q.continue();if(!/^(https?|wss?):$/.test(u.protocol)||!await isPublic(u.hostname))return await q.abort();await q.continue()}catch{q.abort().catch(()=>{})}});
+  page.on('request',async q=>{try{if(guard(page,q))return;const u=new URL(q.url());if(/^(media|ping|eventsource|prefetch|manifest|cspviolationreport)$/.test(q.resourceType())||q.resourceType()==='document'&&q.frame()!==top||EXTRA.test(u.pathname)||TRACK.test(u.hostname)&&apex(u.hostname)!==own)return await stop(q);if(u.protocol==='data:'||u.protocol==='blob:')return await q.continue();if(!/^(https?|wss?):$/.test(u.protocol)||!await isPublic(u.hostname))return await stop(q);await q.continue()}catch{stop(q).catch(()=>{})}});
   page.on('dialog',d=>d.dismiss().catch(()=>{}));
   const r=await page.goto(url,{waitUntil:[],timeout:25000});await page.waitForFunction(()=>document.readyState!=='loading'&&document.body,{timeout:20000,polling:100});
   const title=await page.title();
@@ -183,7 +185,12 @@ async function open1(browser,url,dir,name){
   const spots=()=>page.evaluate(()=>[document.documentElement.scrollHeight,...[...document.querySelectorAll('h1,h2,h3,h4,p,button,img,li')].slice(0,600).map(e=>Math.round(e.getBoundingClientRect().top+scrollY))]),same=(a,b)=>a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<4);
   let info;for(let k=0;k<3;k++){info=await page.evaluate(`(()=>{${clear};return(${inspect})(${JSON.stringify({MAXH,VW})})})()`);if(!k&&info.blocks.length<7&&/couldn.t load|something went wrong|application error|enable javascript|try again later/i.test(info.raw))throw Error('failed');if(!dir)break;
    const a=await spots();await page.screenshot({path:path.join(dir,name+'.jpg'),type:'jpeg',quality:72,captureBeyondViewport:true,clip:{x:0,y:0,width:VW,height:info.H}});if(same(a,await spots()))break}
-  return{...info,url:page.url()}
+  const at=page.url();
+  /* the click bot comes last, on the page we already read and photographed, with its own clock: it can never cost us the page */
+  let probed=null;const left=deadline-Date.now();
+  if(left>17000){const run=probe(page,{cart:true,budget:Math.min(CLOUD?9000:7000,left-10000)}).catch(e=>{console.error('probe:',e.message);return null});
+   probed=await Promise.race([run,new Promise(r=>setTimeout(()=>r(null),Math.min(left-7000,16000)))])}
+  return{...info,url:at,probe:probed}
  }finally{await page.close().catch(()=>{})}}
 
 // The address is built at run time on purpose: Vercel rewrites files it sees being imported, and these must stay as they are.
@@ -195,7 +202,7 @@ async function peek(home){try{const g=await grab(home.href,7000);if(g.status!==2
 const kindOf=u=>{const p=u.pathname.toLowerCase();return p==='/'?'home':/\/(products?|p|dp)\//.test(p)?'product':/\/(collections?|category|categories|shop)(\/|$)/.test(p)?'collection':/return|refund|exchange|shipping|terms/.test(p)?'returns':/about|our-story/.test(p)?'about':'other'};
 async function only(home,urls,send){
  const list=[];for(const x of urls){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(list.length<5&&!list.some(v=>v.href===u.href))list.push(u)}
- const id=crypto.createHash('sha1').update('v27|only|'+list.map(u=>u.href).join()).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
+ const id=crypto.createHash('sha1').update('v28|only|'+list.map(u=>u.href).join()).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5)return send({done:pack(JSON.parse(fs.readFileSync(file,'utf8')))});
  if(!SELF)await enter(send);
  let prof,browser,stop=false;send.off=()=>{stop=true;browser?.process()?.kill('SIGKILL')};
@@ -215,7 +222,7 @@ async function visit(input,list,sure,send){
  const home=await checkUrl(input),mine={};
  const picked=list.filter(([k])=>k==='page').map(x=>x[1]);if(picked.length)return only(home,picked,send);
  for(const[k,x]of list){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(SLOTS.includes(k)&&u.href!==home.href&&!Object.values(mine).some(m=>m.url===u.href))mine[k]={url:u.href,text:'',own:1}}
- const id=crypto.createHash('sha1').update('v26|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
+ const id=crypto.createHash('sha1').update('v28|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5){const old=JSON.parse(fs.readFileSync(file,'utf8'));if(!old.failed.length)return send({done:pack(old)})}
  if(!SELF)await enter(send);
  let prof,browser,stop=false;send.off=()=>{stop=true;browser?.process()?.kill('SIGKILL')};const spent=()=>Date.now()-t0;
