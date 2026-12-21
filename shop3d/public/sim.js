@@ -1,6 +1,6 @@
 import {readFacts,topic,onPage,norm} from './facts.js';
 import {PACKS,QUESTIONS,moods,commonWho,commonWhy,plan,detect} from './packs/index.js';
-import {readTerms,voices,catalogue} from './terms.js';import {persona,grasp,judge,verdict,audience,level,wanted,aboutProduct} from './mind.js';import {limits} from './packs/limits.js';import {pageChecks} from './checks.js';
+import {readTerms,voices,catalogue} from './terms.js';import {persona,grasp,judge,verdict,audience,level,wanted,aboutProduct} from './mind.js';import {limits} from './packs/limits.js';
 export {PACKS,detect};
 // The 100 customers: who they are, what they need to know, and why each one stays or leaves.
 // Evidence behind the numbers: see ../../RESEARCH.md. Lines marked GUESS are our own assumptions.
@@ -48,13 +48,6 @@ const AUD=[[/founder|startup/i,/start-?up|founder|small|entrepreneur|compan|busi
 const suits=(who,aud)=>AUD.some(([a,b])=>a.test(who)&&b.test(aud));
 // a menu word such as "Shipping" points to an answer, it is not one
 const BARE=/^(?!.*(?:\d|free|easy|fast|hassle|express|same))[^]{0,24}$/i;
-/* the page problems that research says change what people do, each tied to the words that show it */
-function issuesOf(site){const pg=site.pages.findIndex(p=>p.kind=='product'),found=pageChecks(site).problems,out={},st=site.pages[pg]?.stock;
- if(st?.total>1&&st.out.length){const B=site.pages[pg].blocks||[],b=B.find(b=>/size (?:guide|chart)|^size\b/i.test(b.t))||B.find(b=>/add to (?:cart|bag)|notify me|buy (?:it )?now/i.test(b.t));/* how common each size is among shoppers: our assumption, the middle sizes most. Unknown names count equally */
-  const SIZE={XXS:3,XS:8,S:17,M:27,L:27,XL:16,XXL:7,'2XL':7,'3XL':3,'4XL':1},of=n=>SIZE[String(n).toUpperCase()]??12,all=[...st.out,...st.in].reduce((a,n)=>a+of(n),0);
-  if(b)out.gone={share:st.out.reduce((a,n)=>a+of(n),0)/all,t:b.t,pg,si:b.s||0}}
- for(const[k,id]of[['fees','fees'],['nopayway','payment'],['manyoffers','offers']]){const x=found.find(f=>f.id==id)?.quotes[0];if(x)out[k]={t:x.full,pg:x.pg,si:x.si}}
- return out}
 export function analyse(site){site.pages.forEach(blocksOf);const T=topic(site),all=site.pages.map(p=>p.blocks.map(b=>b.t).join(' ')+' '+(p.title||'')).join(' '),guess=PACKS[site.pack]?null:detect(site),cat=guess?guess.id:site.pack,sells=!!site.shop||/(?:₹|\$|€|£|\brs\.?)\s?\d|\b(?:add to (?:cart|bag)|buy now|checkout)\b/i.test(all),X=plan(cat,all,sells),F=readFacts(site,X.keys);
  if(PACKS[cat].shop)for(const v of voices(site))F[v.pg].facts.push(v);
  // grade every answer, drop look-alikes, and do not let another product's details answer for the one on the product page
@@ -67,7 +60,7 @@ export function analyse(site){site.pages.forEach(blocksOf);const T=topic(site),a
    const jw=[...new Set((s.text.slice(0,900).match(JARGON)||[]).map(x=>x.toLowerCase()))];
    if(jw.length<2&&s.words<=130&&s.words>3)A.clarity={q:'clarity',s:.8,t:'',plain:true,pg,si:i};
    return{y:s.y/900,clar,jar:jw.length,jw,hard:hard(s.text.replace(/\|/g,' ')),words:s.words,img:s.img,A,alts,fits,diff:mine.some(f=>f.q=='diff'),head:s.head}})}));
- const terms=PACKS[cat].shop?readTerms(site):null;if(terms)terms.issues=issuesOf(site);let G=null;if(terms){G=grasp(site,PACKS[cat],T.key);const h=pages[0].secs[0];h.said=h.clar;h.clar=Math.max(h.clar,G.s>=.75?.63:G.s>=.5?.5:0)}
+ const terms=PACKS[cat].shop?readTerms(site):null;let G=null;if(terms){G=grasp(site,PACKS[cat],T.key);const h=pages[0].secs[0];h.said=h.clar;h.clar=Math.max(h.clar,G.s>=.75?.63:G.s>=.5?.5:0)}
  // price filters such as "₹500 - ₹1,000 (14)" are not prices, and a newsletter button is not a way to buy
  if(terms)for(const p of pages)for(const s of p.secs){const no=(q,re)=>{if(s.alts[q])s.alts[q]=s.alts[q].filter(f=>!re.test(f.t));if(s.A[q]&&re.test(s.A[q].t)){if(s.alts[q]?.length)s.A[q]=s.alts[q][0];else delete s.A[q]}};no('price',/\d\s?(?:-|–|to)\s?(?:₹|\$|€|£|rs\.?)?\s?[\d,.]+(?:\s?\(?\d*\)?)?$|^(?:under|below|above|over)\b/i);for(const q of['delivery','returns','sizeswap','shoeswap'])no(q,BARE);no('payment',/you agree|confirm that|initiat|billing and|fraud|terms|charges?, typically/i);no('footMaterial',/^\W*water[- ]?(?:resist|proof|repel)/i);no('start',/subscribe|sign ?up|log ?in|notify|learn more|explore/i)}
  const maybe={},solo=terms&&!site.pages.some(p=>p.kind=='product');if(terms)for(const q of X.keys)if(QS[q].img||solo&&((QS[q].go||[]).includes('product')||q=='proof')||(QS[q].link||[]).some(k=>(site.failed||[]).includes(k)))maybe[q]=true;
@@ -135,8 +128,7 @@ const placeBonus=(A,q,pg)=>!aboutProduct(q)?0:kindOf(A,pg)=='product'?.6:/^(?:ho
 // Where a shopper of a shop looks for each answer, in order. From our survey of where 33 Indian stores put them (size, fabric, care: product page;
 // delivery and returns: top of the product page, then the returns page; contact: about page, returns page or footer) and Baymard's finding
 // that shoppers look for the return policy on the product page.
-export const RESEARCH=field('src');
-export const PLACE={gone:['product'],returnfee:['product','returns'],nopayway:['product'],manyoffers:['home','product'],price:['product'],fakesale:['product'],proof:['product'],noreviews:['product'],lowrating:['product'],start:['product'],soldout:['product'],
+export const PLACE={price:['product'],fakesale:['product'],proof:['product'],noreviews:['product'],lowrating:['product'],start:['product'],soldout:['product'],
  returns:['product','returns'],norefund:['product','returns'],delivery:['product','returns'],late:['product','returns'],shipcost:['product','returns'],payment:['product','returns'],nocod:['product','returns'],
  policy:['returns','product'],clash:['returns','product'],contact:['about','returns','foot'],service:['product','returns','about'],
  maker:['product','about'],handmade:['product','about'],crueltyfree:['product','about'],genuine:['product','about'],certs:['product','about'],thirdparty:['product','about'],suppLicence:['product','about'],ayuLicence:['product','about'],fssai:['product','about'],buyback:['product','returns'],bulk:['about','product','foot'],gifting:['product','about']};
@@ -209,7 +201,7 @@ const crowd=(P,A,site)=>P.map(c=>visit(c,A,site)),sum=V=>({signed:V.filter(v=>v.
 export function simulate(site,P,{patch=[],deep=true}={}){const A=analyse(site);patch.forEach(q=>FIX[q](A));casting(P,A.cat,A.plan,A);const V=crowd(P,A,site),n=sum(V),left=100-n.signed-n.later;
  const reach=A.pages.map((_,i)=>V.filter(v=>v.pagesSeen.includes(i)).length);
  const found={};for(const q of A.qs){if(q=='clarity'){const L=A.pages.flatMap(p=>p.secs),k=L.filter(s=>s.A.clarity).length/Math.max(1,L.length);found.clarity={state:k>.75?'yes':'part',plain:true,t:'',pg:0,si:0,saw:V.filter(v=>(v.know.clarity?.s||0)>=.5).length};continue}if(q=='what'){const s=A.pages[0].secs[0];found.what={state:s.clar>.62?'yes':s.clar>.42?'part':'no',t:s.head,pg:0,si:0};continue}
-  const L=A.facts.filter(f=>f.q==q&&f.s>=.5).concat(q=='how'?A.pages.flatMap((p,pg)=>p.secs.flatMap((x,si)=>x.A.how?.pic?[{...x.A.how,pg,si}]:[])):[]),rank=f=>(f.low?50:0)-(q=='proof'&&/\d[\d,]*\s*(?:reviews|ratings)\b|\d\.\d\s?\(\s?\d/i.test(f.t)?30:0)+f.pg*6+(f.si<0?9:A.pages[f.pg].secs[f.si].y)-f.s*2-(f.t?1:0),b=L.sort((a,b)=>rank(a)-rank(b))[0],saw=V.filter(v=>(v.know[q]?.s||0)>=.5).length;
+  const L=A.facts.filter(f=>f.q==q&&f.s>=.5).concat(q=='how'?A.pages.flatMap((p,pg)=>p.secs.flatMap((x,si)=>x.A.how?.pic?[{...x.A.how,pg,si}]:[])):[]),rank=f=>(f.low?50:0)+f.pg*6+(f.si<0?9:A.pages[f.pg].secs[f.si].y)-f.s*2-(f.t?1:0),b=L.sort((a,b)=>rank(a)-rank(b))[0],saw=V.filter(v=>(v.know[q]?.s||0)>=.5).length;
   const n=b||A.near(q);found[q]=b?{...b,saw,state:b.low||b.pg||b.z=='foot'||A.pages[b.pg].secs[Math.max(0,b.si)].y>2?'late':'yes'}:n?{...n,saw:0,state:'part'}:{state:A.hint(q)||QS[q].img?'part':'no',saw:0}}
  found.what.saw=V.filter(v=>v.know.what.s>=.6).length;
  const turn=V.map(()=>null),ranked=!deep?[]:Object.keys(FIX).filter(q=>A.shop?V.some(v=>v.out!='signed'&&v.why==q):moods[q]||A.qs.includes(q)&&q!='clarity').map(q=>{const B=copy(A);FIX[q](B);const W=crowd(P,B,site),m=sum(W);W.forEach((w,i)=>{if(V[i].why==q&&STEP[w.out]>STEP[V[i].out])turn[i]=w.out});const hit=V.filter(v=>v.out!='signed'&&v.why==q);

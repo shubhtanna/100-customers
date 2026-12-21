@@ -19,7 +19,7 @@ const PEOPLE='(?:customers?|users?|teams?|companies|businesses|people|organi[sz]
 const R={
  proofNum:new RegExp('(?:\\d{1,3}(?:,\\d{2,3})+|\\d{3,}|\\d[\\d.]*\\s?(?:\\+|k\\b|m\\b|million|lakh|crore))\\+?\\s*(?:\\+\\s*)?(?:crore |lakh |million |thousand |happy |active |verified |paying |global )*'+PEOPLE,'i'),
  proofWord:/\b(?:(?:trusted|loved|chosen) by|used by (?:\d|over|more|teams|thousands|millions)|what (?:our |your )?(?:customers|clients|users|students|people|businesses) (?:say|are saying|think)|testimonials?|case studies|customer stories|success stories|rated \d)\b/i,
- stars:/\b[3-5]\.\d\s?\(\s?\d[\d,]*\)|\b[3-5](?:\.\d)?\s?(?:\/\s?5|out of 5|stars?)\b|(?:★\s?){3,}|\b[3-5]\.\d\s+[\d,]+\s+(?:reviews?|ratings?)\b/i,
+ stars:/\b[3-5]\.\d\s?\(\s?\d[\d,]*\)|\b[3-5](?:\.\d)?\s?(?:\/\s?5|out of 5|stars?)\b|★{3,}/i,
  risk:/\b(?:free trial|\d+[- ]day (?:free )?trial|try (?:it |\w+ )?(?:for )?free|money[- ]back|cancel any ?time|no credit card|free returns?|easy returns?|free exchanges?|full refund|refund(?:s|ed)? (?:within|in|if|for|guarantee)|satisfaction guarantee|\d+[- ]day returns?|returns? within|free (?:plan|forever|tier)|no (?:setup|joining|hidden) (?:fee|charge|cost)s?|always free|for free|free of cost|100% free|completely free|sign up free|get \w+ free|it'?s free)\b/i,
  notRisk:/\b(?:non[- ]?refundable|no refunds?|not (?:be )?(?:eligible|refund\w*|returnable)|cannot (?:be )?(?:refund\w*|cancel\w*|return\w*)|refunds?\b.{0,30}\b(?:go|goes|handled|directly|not)\b)/i,
  policy:/^(?:(?:shipping|delivery|cancellation)(?: &| and|,)? ?)*(?:returns?|refunds?|exchanges?|cancellation)(?:\s?(?:\/|&|and) ?(?:returns?|refunds?|exchanges?|cancellation))*(?: policy)?$/i,
