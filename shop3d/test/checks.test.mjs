@@ -35,18 +35,19 @@ test('supplement store: free shipping but no days, no expiry, thin about page wi
   page('home','Home',[['Electrolytes made for those who move','h1'],'Free shipping on every order',['Shop now','btn'],'FAQ: Who are the founders? A runner and a dancer who started this after a marathon.',['hello@hydro.example','foot']]),
   page('product','Product',[['Salt electrolyte 15 sachets','h1'],'₹599','Buy 5 get 2 free ₹2,995','Free shipping',['Add to cart','btn'],'Per sachet: energy 20 kcal'],{offer:{title:'Buy 5 Get 2 Free',price:2995,low:599,lowTitle:'1 box'}}),
   page('about','About',[['About us','h1'],'Made for those who move.']),
-  page('returns','Refund policy',[['Refund policy','h1'],'Orders ship in 1-5 business days.','FSSAI Lic. No. 10000000000000'])]};
+  page('returns','Refund policy',[['Refund policy','h1'],'Orders ship in 1-5 business days.','A return shipping fee of ₹50 will be deducted from your refund.','FSSAI Lic. No. 10000000000000'])]};
  const r=pageChecks(s),I=ids(r),by=id=>r.problems.find(p=>p.id===id);
  for(const id of['deliverytime','expiry','about','picked','payname','licence'])assert.ok(I.includes(id),id+' missing: '+I);
  assert.match(by('about').title,/5 words/);assert.match(by('about').detail,/home page/);
  assert.match(by('picked').title,/₹2,995.*₹599/);
  assert.match(by('licence').detail,/only on the returns page/);
- assert.match(by('deliverytime').detail,/free delivery/i)});
+ assert.match(by('deliverytime').detail,/free delivery/i);
+ assert.ok(!I.includes('deliverycost'),'a return fee is not a delivery charge')});
 
 test('shoe store: materials only in a closed section, length but no width, about page names no founder',()=>{
  const s={host:'soles.example',pack:'footwear',pages:[
   page('home','Home',[['Arch support slippers','h1'],['Shop now','btn'],['Contact us','foot']]),
-  page('product','Product',[['Cloud slippers','h1'],'₹799','Dispatched in 48 hours, delivered in 4-7 days',['Add to cart','btn'],'Size guide: foot length 25 cm for UK 8',['Upper: soft fabric, sole: EVA and rubber','text',{shut:1}]]),
+  page('product','Product',[['Cloud slippers','h1'],'₹799','Anti-skid rubber sole','Dispatched in 48 hours, delivered in 4-7 days',['Add to cart','btn'],'Size guide: foot length 25 cm for UK 8',['Upper: soft fabric, sole: EVA and rubber','text',{shut:1}]]),
   page('about','About',[['About us','h1'],'Our journey began with a simple wheelchair cushion and a promise to make everyday comfort better for millions of people across the country, one product at a time, with care in every detail. Every design is tested by physiotherapists and by our own families before it reaches you.'])]};
  const r=pageChecks(s),I=ids(r);
  for(const id of['material','dimensions','founder'])assert.ok(I.includes(id),id+' missing: '+I);
@@ -61,3 +62,13 @@ test('pre-launch page: contact only as icons, no price, no rules pages',()=>{
 test('no way to reach anyone at all is the high-level note',()=>{
  const s={host:'q.example',pack:'clothing',pages:[page('home','Home',[['Kurtas','h1'],'₹899',['Shop now','btn']])]};
  const c=pageChecks(s).problems.find(p=>p.id==='contact');assert.equal(c.level,'high')});
+
+test('one product page with two review counts at the top, a delivery charge only in the policy, and a price on the buy button that is not the top price',()=>{
+ const s={host:'noodle.example',pack:'food',pages:[
+  page('product','Product',[['Millet noodles','h1'],'475 reviews','4.8/5 (473 reviews)','₹599',['Add to cart · ₹2,995','btn'],'Ingredients: millet, salt']),
+  page('returns','Shipping policy',[['Shipping policy','h1'],'Q) Do you have any delivery charges?','A) Currently there is a delivery charge of Rs 29.'],{url:'https://noodle.example/policies/shipping-policy'})]};
+ const r=pageChecks(s),by=id=>r.problems.find(p=>p.id===id);
+ assert.match(by('reviewcount').title,/475 and 473/);
+ assert.match(by('deliverycost').title,/shipping policy/);assert.equal(by('deliverycost').quotes[0].page,'shipping policy');
+ assert.match(by('picked').title,/₹599.*₹2,995/);
+ assert.ok(!by('allergen'),'millet and salt are not allergens')});
