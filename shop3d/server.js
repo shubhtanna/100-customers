@@ -179,7 +179,7 @@ async function open1(browser,url,dir,name,deadline=Date.now()+45000){
    t=now();let most=1e9,moved=now();while(now()-t<8000){const n=todo().length;if(n<2)break;if(n<most){most=n;moved=now()}if(now()-moved>2500)break;await nap(120)}
    // pictures still waiting for a script get their address directly
    for(const i of todo())if(i.dataset.src&&/^(https?:)?\//.test(i.dataset.src))i.src=i.dataset.src.replace('{width}','720');if(todo().length)await nap(400);scrollTo(0,0);await nap(160)},MAXH);
-  await page.addStyleTag({content:'*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important;caret-color:transparent!important}html{scroll-behavior:auto!important}'}).catch(()=>{});
+  const still=await page.addStyleTag({content:'*,*::before,*::after{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important;caret-color:transparent!important}html{scroll-behavior:auto!important}'}).catch(()=>null);
   // Words and picture must match to the pixel, or a quote would point at the wrong line. So loading stops here, and if anything still moves we read and photograph again.
   await page.evaluate(()=>window.stop());
   const spots=()=>page.evaluate(()=>[document.documentElement.scrollHeight,...[...document.querySelectorAll('h1,h2,h3,h4,p,button,img,li')].slice(0,600).map(e=>Math.round(e.getBoundingClientRect().top+scrollY))]),same=(a,b)=>a.length===b.length&&a.every((v,i)=>Math.abs(v-b[i])<4);
@@ -187,9 +187,16 @@ async function open1(browser,url,dir,name,deadline=Date.now()+45000){
    const a=await spots();await page.screenshot({path:path.join(dir,name+'.jpg'),type:'jpeg',quality:72,captureBeyondViewport:true,clip:{x:0,y:0,width:VW,height:info.H}});if(same(a,await spots()))break}
   const at=page.url();
   /* the click bot comes last, on the page we already read and photographed, with its own clock: it can never cost us the page */
+  /* give the page its own animations back: menus and drawers often wait for them to finish */
+  await still?.evaluate(e=>e.remove()).catch(()=>{});
+  /* for the bot's second look: the same page as a visitor gets it, nothing blocked except what is not public and what would order */
+  let second=null;const fresh=async()=>{if(deadline-Date.now()<15000)return null;second=await browser.newPage();await second.setViewport({width:VW,height:800});await second.setRequestInterception(true);watch(second);
+   second.on('request',async q=>{try{if(guard(second,q))return;const u=new URL(q.url());if(u.protocol==='data:'||u.protocol==='blob:')return await q.continue();if(q.resourceType()==='media'||!/^(https?|wss?):$/.test(u.protocol)||!await isPublic(u.hostname))return await q.abort();await q.continue()}catch{q.abort().catch(()=>{})}});
+   second.on('dialog',d=>d.dismiss().catch(()=>{}));await second.goto(at,{waitUntil:'networkidle2',timeout:Math.min(12000,deadline-Date.now()-9000)}).catch(()=>{});await new Promise(r=>setTimeout(r,1000));return second};
   let probed=null;const left=deadline-Date.now();
-  if(left>17000){const run=probe(page,{cart:true,budget:Math.min(CLOUD?9000:7000,left-10000)}).catch(e=>{console.error('probe:',e.message);return null});
-   probed=await Promise.race([run,new Promise(r=>setTimeout(()=>r(null),Math.min(left-7000,16000)))])}
+  if(left>17000){const run=probe(page,{cart:true,fresh,budget:Math.min(CLOUD?14000:12000,left-10000)}).catch(e=>{console.error('probe:',e.message);return null});
+   probed=await Promise.race([run,new Promise(r=>setTimeout(()=>r(null),Math.min(left-3000,32000)))])}
+  await second?.close().catch(()=>{});
   return{...info,url:at,probe:probed}
  }finally{await page.close().catch(()=>{})}}
 
@@ -202,7 +209,7 @@ async function peek(home){try{const g=await grab(home.href,7000);if(g.status!==2
 const kindOf=u=>{const p=u.pathname.toLowerCase();return p==='/'?'home':/\/(products?|p|dp)\//.test(p)?'product':/\/(collections?|category|categories|shop)(\/|$)/.test(p)?'collection':/return|refund|exchange|shipping|terms/.test(p)?'returns':/about|our-story/.test(p)?'about':'other'};
 async function only(home,urls,send){
  const list=[];for(const x of urls){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(list.length<5&&!list.some(v=>v.href===u.href))list.push(u)}
- const id=crypto.createHash('sha1').update('v28|only|'+list.map(u=>u.href).join()).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
+ const id=crypto.createHash('sha1').update('v30|only|'+list.map(u=>u.href).join()).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5)return send({done:pack(JSON.parse(fs.readFileSync(file,'utf8')))});
  if(!SELF)await enter(send);
  let prof,browser,stop=false;send.off=()=>{stop=true;browser?.process()?.kill('SIGKILL')};
@@ -222,7 +229,7 @@ async function visit(input,list,sure,send){
  const home=await checkUrl(input),mine={};
  const picked=list.filter(([k])=>k==='page').map(x=>x[1]);if(picked.length)return only(home,picked,send);
  for(const[k,x]of list){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(SLOTS.includes(k)&&u.href!==home.href&&!Object.values(mine).some(m=>m.url===u.href))mine[k]={url:u.href,text:'',own:1}}
- const id=crypto.createHash('sha1').update('v28|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
+ const id=crypto.createHash('sha1').update('v30|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5){const old=JSON.parse(fs.readFileSync(file,'utf8'));if(!old.failed.length)return send({done:pack(old)})}
  if(!SELF)await enter(send);
  let prof,browser,stop=false;send.off=()=>{stop=true;browser?.process()?.kill('SIGKILL')};const spent=()=>Date.now()-t0;

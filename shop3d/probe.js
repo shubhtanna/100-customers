@@ -30,7 +30,7 @@ function collect(){
  const vis=e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return s.display!='none'&&s.visibility!='hidden'&&+s.opacity>.05&&r.width>=8&&r.height>=8};
  for(const e of document.querySelectorAll('a[href],button,[role=button],[role=tab],[role=menuitem],summary,input[type=button],input[type=submit],[aria-expanded],[aria-haspopup]')){
   if(seen.has(e)||!vis(e)||e.closest('[hidden],[aria-hidden=true]')&&!e.closest('nav,header'))continue;seen.add(e);
-  if(e.tagName=='INPUT'&&e.type=='submit')continue;/* a form button: never touched */
+  if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)&&!(e.tagName=='INPUT'&&e.type=='button'))continue;/* typing boxes, lists and form buttons are never touched */
   if(e.closest('form')&&e.tagName=='BUTTON'&&(e.type||'submit')=='submit'&&!/add to (?:cart|bag|basket)|buy (?:it )?now|check ?out|proceed to checkout/i.test(lab(e)))continue;
   const href=e.tagName=='A'?e.getAttribute('href')||'':'',label=lab(e),l=label.toLowerCase();let host='';try{if(href&&!/^(#|javascript:|mailto:|tel:)/i.test(href))host=new URL(href,location.href).hostname.replace(/^www\./,'')}catch{}
   let role='other';
@@ -43,10 +43,11 @@ function collect(){
   else if(href.startsWith('#')&&href.length>1)role='anchor';
   else if(e.tagName=='A'&&href)role=/^(#|javascript:)/i.test(href.trim())?'plink':'link';
   else if(!href&&(e.tagName=='BUTTON'||e.getAttribute('role')=='button'))role='button';
+  if(!label&&role!=='social')continue;/* without words we cannot say which control it is, so we say nothing */
   e.setAttribute('data-pr',String(n));
   const r=e.getBoundingClientRect();
   out.push({n:n++,role,label,tag:e.tagName.toLowerCase(),href:href.slice(0,200),host,x:Math.round(r.left+scrollX),y:Math.round(r.top+scrollY),w:Math.round(r.width),h:Math.round(r.height),foot:!!e.closest('footer,[role=contentinfo]'),
-   disabled:!!(e.disabled||e.getAttribute('aria-disabled')=='true'),selected:e.getAttribute('aria-selected')=='true'})}
+   disabled:!!(e.disabled||e.getAttribute('aria-disabled')=='true'),selected:e.getAttribute('aria-selected')=='true'||e.getAttribute('aria-pressed')=='true'})}
  return out}
 
 /* what a shopper would see change: open state, the part it controls, how much of the page shows, how tall it is */
@@ -54,7 +55,7 @@ function snap(n){const e=document.querySelector(`[data-pr="${n}"]`);if(!e)return
  const id=e.getAttribute('aria-controls'),panel=id&&document.getElementById(id.split(' ')[0])||(e.tagName=='SUMMARY'?e.parentElement:null)||(e.nextElementSibling&&e.nextElementSibling.matches('[class*=panel i],[class*=content i],[class*=menu i],[class*=dropdown i],[class*=drawer i],ul,div')?e.nextElementSibling:null);
  const hh=x=>{if(!x)return -1;const s=getComputedStyle(x),r=x.getBoundingClientRect();return s.display=='none'||s.visibility=='hidden'?0:Math.round(r.height)};
  let v=0;for(const x of document.body.querySelectorAll('*')){const r=x.getBoundingClientRect();if(r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight*3)v++}
- return{exp:e.getAttribute('aria-expanded'),sel:e.getAttribute('aria-selected'),open:e.closest('details')?e.closest('details').open:null,panel:hh(panel),cls:(panel||e).className+'|'+e.className,v,h:document.documentElement.scrollHeight,tl:document.body.innerText.length,u:location.href}}
+ return{pills:e.hasAttribute('aria-pressed')||!!e.className&&typeof e.className==='string'&&[...document.querySelectorAll('[aria-controls]')].filter(x=>x.className===e.className).length>1,exp:e.getAttribute('aria-expanded'),sel:e.getAttribute('aria-selected'),open:e.closest('details')?e.closest('details').open:null,panel:hh(panel),cls:(panel||e).className+'|'+e.className,v,h:document.documentElement.scrollHeight,tl:document.body.innerText.length,u:location.href}}
 const diff=(a,b)=>!a||!b?false:a.exp!==b.exp||a.sel!==b.sel||a.open!==b.open||a.panel!==b.panel||a.cls!==b.cls||Math.abs(a.v-b.v)>=3||Math.abs(a.h-b.h)>=8||Math.abs(a.tl-b.tl)>=3;
 
 function place(n){const e=document.querySelector(`[data-pr="${n}"]`);if(!e)return null;e.scrollIntoView({block:'center',inline:'center',behavior:'instant'});const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,t=document.elementFromPoint(x,y);
@@ -77,9 +78,9 @@ async function probe(page,opts={}){
   const list=await page.evaluate(collect);
   const cap={cart:5,checkout:4,social:8,toggle:14,tab:8,anchor:8,link:20,plink:8,button:8};const use={};
   /* a tab that is already selected has nothing to show when clicked */
-  const picked=list.filter(c=>c.role!=='other'&&!(c.role==='tab'&&c.selected)&&(use[c.role]=(use[c.role]||0)+1)<=cap[c.role]);
+  const picked=list.filter(c=>(!opts.only||opts.only.includes(c.label))&&c.role!=='other'&&!((c.role==='tab'||c.role==='toggle')&&c.selected)&&(use[c.role]=(use[c.role]||0)+1)<=cap[c.role]);
   const home=page.url().split('#')[0];page.__probe={block:false,blocked:[],home};
-  const hint=await page.evaluate(textHint),t0=Date.now(),budget=opts.budget||14000,todo=[];
+  const hint=await page.evaluate(textHint),t0=Date.now(),budget=opts.budget||(quick?30000:16000),todo=[];
   const labels={};for(const c of picked)labels[c.label]=(labels[c.label]||0)+1;
   /* pass 1: everything that can be judged without clicking, before any click can change the page */
   for(const c of picked){tried[c.role]++;
@@ -90,32 +91,41 @@ async function probe(page,opts={}){
     if(!/^(?:\/?|\/#.*)$/.test(u.pathname+u.hash)||u.search){worked.social++;continue}
     say('social-root','mid','social',c,`The “${c.label||u.hostname}” link goes to the front page of ${u.hostname.replace(/^www\./,'')}, not to your profile`,'A shopper who taps it lands on a site they have to search again. Link your own profile page.');continue}
    if(c.role==='anchor'){
-    if(await page.evaluate(targetMissing,c.href)){say('anchor-missing','mid','anchor',c,`“${c.label}” jumps to a place that is not on the page`,'The link points at a section that does not exist, so the page does not move.');continue}
+    if(await page.evaluate(targetMissing,c.href)){c.missing=true;todo.push(c);continue}
     worked.anchor++;continue}
    if((c.role==='checkout'||c.role==='link')&&c.href&&!/^(#|javascript:)/i.test(c.href.trim())){
     if(/^(mailto:|tel:)/i.test(c.href)){worked.link++;continue}
+    if(/log ?in|sign ?in|sign ?up|account|register/i.test(c.label)){worked[c.role==='checkout'?'checkout':'link']++;continue}/* account pages differ by country and sign-in */
     const st=await page.evaluate(async u=>{try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),5000),r=await fetch(u,{credentials:'omit',redirect:'follow',signal:ctl.signal});clearTimeout(t);return{s:r.status,url:r.url}}catch(e){return{s:0}}},new URL(c.href,page.url()).href);
     if(st.s===404||st.s===410||st.s>=500&&c.role==='checkout'){say(c.role==='checkout'?'checkout-404':'link-404',c.role==='checkout'?'high':'mid',c.role,c,`“${c.label}” leads to a page that does not exist`,`The link opens an error page (${st.s}) instead of the page a shopper expects.`);continue}
     worked[c.role==='checkout'?'checkout':'link']++;continue}
    /* a control with something on top of it: ignore stacked slides, pictures and the other half of the same component */
    if(q.covered&&q.inView&&['cart','checkout','toggle','tab','button','plink'].includes(c.role)&&!q.media&&!q.slide){c.coveredBy=q.by||'another element'}
+   if(c.role==='toggle'&&c.foot)continue;/* footer headings fold only on small screens */
    if(c.disabled){if(c.role==='cart'&&!hint)say('disabled','mid','cart',c,`“${c.label}” is greyed out and nothing says why`,'A shopper cannot tell whether the item is sold out or they missed a step. Say why, next to the button.');else worked[c.role]++;continue}
    if(q.covered&&q.inView&&!c.coveredBy)continue;/* covered by a picture or a stacked slide: not judged */
    if(NEVER.test(c.label)&&c.role!=='cart'){continue}
    if(c.role==='cart'||c.role==='checkout'){if(cart)todo.push(c);continue}
    todo.push(c)}
   /* pass 2: the clicks. Controls that open a layer over the page (cart, search, menu) go last, and are closed again */
-  todo.sort((a,b)=>(LATE.test(a.label)?1:0)-(LATE.test(b.label)?1:0));
+  const rank=c=>c.role==='cart'||c.role==='checkout'?0:LATE.test(c.label)?2:1;todo.sort((a,b)=>rank(a)-rank(b));
   for(const c of todo){if(Date.now()-t0>budget)break;
+   try{
    const q=await page.evaluate(place,c.n);if(!q)continue;
+   /* many menus open when the mouse rests on them: that counts as working */
+   const hoverable=c.role==='toggle'||c.role==='plink'||c.role==='tab';
+   let rest=null;if(hoverable){await page.mouse.move(1,1);await wait(120);rest=await page.evaluate(snap,c.n)}
    /* hover first, so a colour change from the mouse alone is not mistaken for the click working */
    await page.evaluate(()=>{const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur()});await page.mouse.move(q.x,q.y);await wait(160);
    const sy0=await page.evaluate(()=>scrollY);
-   const s=page.__probe,before=await page.evaluate(snap,c.n),e0=errors.length,sawBefore=await page.evaluate(o=>document.querySelectorAll(o).length,OPENED);
+   if(hoverable){await wait(quick?100:700);const h=await page.evaluate(snap,c.n);if(diff(rest,h)){worked[c.role]++;continue}
+    if(c.tag==='summary'&&h&&h.open===true){worked[c.role]++;continue}/* already open on this screen size */}
+   const s=page.__probe,before=await page.evaluate(snap,c.n);if(!before)continue;const e0=errors.length,sawBefore=await page.evaluate(o=>document.querySelectorAll(o).length,OPENED);
    const pic0=await shot(page);await wait(180);const pic1=await shot(page),still=pic0&&pic1&&Buffer.compare(pic0,pic1)===0;/* if the page moves by itself, the picture proves nothing */
    s.block=true;s.blocked=[];await page.mouse.click(q.x,q.y);
-   const moved=await settle(page,c.n,before,()=>s.blocked.length>0,c.role==='cart'||c.role==='checkout'?(quick?900:2200):(quick?900:2000),sawBefore,still&&c.tag!=='a'?pic1:null,sy0);/* a link that was clicked turns the visited colour: not a sign that it worked */
+   const moved=await settle(page,c.n,before,()=>s.blocked.length>0,c.role==='cart'||c.role==='checkout'?(quick?900:2500):(quick?900:3000),sawBefore,still&&c.tag!=='a'?pic1:null,sy0);/* a link that was clicked turns the visited colour: not a sign that it worked */
    const after=await page.evaluate(snap,c.n);s.block=false;
+   if(c.role==='anchor'){const jumped=Math.abs(await page.evaluate(()=>scrollY)-sy0)>40,opened=before&&after&&(after.sel!==before.sel||after.exp!==before.exp||after.tl-before.tl>=15);if(jumped||opened){worked.anchor++;await key()}else say('anchor-missing','mid','anchor',c,`“${c.label}” jumps to a place that is not on the page`,'The link points at a section that does not exist, and when we clicked it nothing moved or opened.');continue}
    if(c.role==='cart'||c.role==='checkout'){
     if(c.coveredBy&&!moved)say('covered','high',c.role,c,`“${c.label}” cannot be clicked`,`Something else (${c.coveredBy}) sits on top of it, and when we clicked, nothing happened.`);
     else if(errors.length>e0&&!moved)say('click-error','high',c.role,c,`“${c.label}” breaks when it is clicked`,`Clicking it makes the page throw an error (${errors[errors.length-1]}) and nothing else happens.`);
@@ -129,21 +139,27 @@ async function probe(page,opts={}){
     say(c.role+'-dead','mid',c.role,c,c.role==='tab'?`The “${c.label}” tab does not switch`:`“${c.label}” does not open anything`,c.role==='tab'?'We clicked the tab and the page did not change, so the content behind it cannot be reached.':'We clicked it and nothing opened or changed on the page, so what it should show cannot be reached.');continue}
    worked[c.role]++;
    /* an opener must also close again: only judged when the opener is still within reach (a drawer or search layer on top is closed with Escape) */
-   if(c.role==='toggle'&&(before.exp!==null||before.open!==null)){
+   if(c.role==='toggle'&&!before.pills&&(before.exp!==null||before.open!==null)){
     const q2=await page.evaluate(place,c.n);
     if(q2&&!q2.covered){await page.mouse.click(q2.x,q2.y);await wait(quick?350:500);let back=await page.evaluate(snap,c.n);
      const stillOpen=b=>b&&b.exp===after.exp&&b.open===after.open&&b.panel===after.panel&&(before.exp!==b.exp||before.open!==b.open);
      if(stillOpen(back)){await key();back=await page.evaluate(snap,c.n)}
      if(stillOpen(back))say('toggle-stuck','mid','toggle',c,`“${c.label}” opens but does not close again`,'We opened it and clicked it a second time; it stayed open. A shopper cannot get it out of the way.')}
     else await key()}
-   else if(c.role==='plink'||c.role==='toggle')await key()}
+   else if(c.role==='plink'||c.role==='toggle')await key()
+   }catch(e){break}/* a click moved the page somewhere else: keep what we already know */}
  }finally{page.off('pageerror',onerr);if(page.__probe)page.__probe.block=false}
+ /* one look is never enough to call a button broken. The first look is on the scanner's page, where we block trackers to load
+    faster, and a shop's button can depend on one. So anything suspicious is tried again on a fresh page, loaded as a real visitor gets it. */
+ const DOUBT=/-dead$|^covered$|^click-error$|^toggle-stuck$|^anchor-missing$/,doubt=opts.fresh?found.filter(f=>DOUBT.test(f.id)):[];let second=[];
+ if(doubt.length){let again=null;try{const p2=await opts.fresh();if(p2)again=await probe(p2,{cart,quick,only:doubt.map(f=>f.label),budget:opts.budget})}catch(e){}
+  for(const f of doubt){const same=x=>x.id===f.id&&x.label===f.label;if(again&&again.problems.some(same))continue;found.splice(found.indexOf(f),1);if(!again||again.unsure.some(same))second.push(f)}}
  /* some of the page's scripts did not load: say what we saw, but never call a button dead */
  const partial=!!(page.__fails&&page.__fails.length),SOFT=/-dead$|^covered$|^click-error$|^toggle-stuck$/;
  const unsure=partial?found.filter(f=>SOFT.test(f.id)):[];if(partial)for(const f of unsure)found.splice(found.indexOf(f),1);
  const order={high:0,mid:1};found.sort((a,b)=>order[a.level]-order[b.level]);
  const t=Object.values(tried).reduce((a,b)=>a+b,0),w=Object.values(worked).reduce((a,b)=>a+b,0);
- return{problems:found,unsure,partial,failedScripts:page.__fails?page.__fails.length:0,tried,worked,total:t,ok:w}}
+ return{problems:found,unsure:[...unsure,...second],partial,failedScripts:page.__fails?page.__fails.length:0,tried,worked,total:t,ok:w}}
 
 /* wait for a change, up to a few seconds: a pop-up that opens after a moment is not a dead button */
 async function shot(page){try{return await page.screenshot({type:'jpeg',quality:35})}catch{return null}}

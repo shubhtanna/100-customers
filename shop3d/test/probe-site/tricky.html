@@ -10,4 +10,12 @@
 <a href="/about.html" target="_blank">Our story</a>
 <a href="#" onclick="document.getElementById('chat').hidden=false;return false">Chat with us</a><div id="chat" hidden>Hi! How can we help?</div>
 <button onclick="document.title='clicked'">Subscribe</button><button onclick="document.title='clicked'">Log in</button><button onclick="document.title='clicked'">Pay now</button><form onsubmit="document.title='clicked';return false"><button type="submit">Send message</button></form>
+<style>.hm{display:none}.hw:hover .hm{display:block}details.f summary{pointer-events:none}</style>
+<div class="hw"><a href="#" aria-haspopup="true" aria-expanded="false" class="nav">Combos</a><div class="hm"><a href="/about.html">Gift packs</a></div></div>
+<input type="search" role="combobox" aria-expanded="false" aria-controls="res" placeholder="Search"><div id="res"></div>
+<details class="f" open><summary>Shop links</summary><a href="/about.html">Best sellers</a></details>
+<div><button class="pill" aria-controls="p1" aria-expanded="true" aria-pressed="true">Morning</button><button class="pill" aria-controls="p2" aria-expanded="false" aria-pressed="false" onclick="this.setAttribute('aria-expanded','true');document.getElementById('p2').hidden=false">Pre Workout</button></div><div id="p1">a</div><div id="p2" hidden>b</div>
+<a href="#tabs-x" onclick="document.getElementById('rv').hidden=false">4 reviews</a><div id="rv" hidden>Lovely. Fits well. Would buy again.</div>
+<a href="/account-404">My Account</a>
+<button aria-expanded="false" onclick="var b=this;setTimeout(()=>{document.getElementById('cartbox').hidden=false},700)">Toggle mini cart</button><div id="cartbox" hidden>Your cart is empty.</div>
 </body></html>

@@ -44,3 +44,16 @@ test('buttons that work in unusual ways are not called broken: pop-ups after a d
 test('when the shop\'s own scripts did not load, nothing is called dead: it is reported as unsure',{skip},async()=>{
  const r=await run('offline.html',{cart:true});assert.equal(r.partial,true);assert.ok(r.failedScripts>=1);
  assert.deepEqual(r.problems.map(p=>p.id),[],'no firm claim');assert.ok(r.unsure.some(p=>p.id==='toggle-dead'),'what we saw is kept apart: '+JSON.stringify(r.unsure.map(p=>p.id)))});
+
+test('a button that only fails because our scanner blocked a tracker is not reported: the second look decides',{skip},async()=>{
+ const open=async block=>{const page=await browser.newPage();await page.setViewport({width:1280,height:800});await page.setRequestInterception(true);watch(page);
+  page.on('request',q=>{if(guard(page,q))return;if(block&&q.url().endsWith('tracker.js')){(page.__stopped??=new Set()).add(q.url());return q.abort()}q.continue().catch(()=>{})});await page.goto(base+'/needs-tracker.html',{waitUntil:'load'});return page};
+ const one=await open(true),alone=await probe(one,{quick:true,cart:true});await one.close();assert.ok(alone.problems.length>0,'one look alone would have accused it');
+ let two;const first=await open(true),r=await probe(first,{quick:true,cart:true,fresh:async()=>two=await open(false)});await first.close();await two?.close();
+ assert.deepEqual(r.problems,[],'on the visitor\'s page it works, so nothing is claimed')});
+
+test('a button that really is broken is still reported after the second look',{skip},async()=>{
+ let two;const page=await browser.newPage();await page.setViewport({width:1280,height:800});await page.setRequestInterception(true);watch(page);page.on('request',q=>{if(!guard(page,q))q.continue().catch(()=>{})});await page.goto(base+'/broken.html');
+ const fresh=async()=>{two=await browser.newPage();await two.setViewport({width:1280,height:800});await two.setRequestInterception(true);watch(two);two.on('request',q=>{if(!guard(two,q))q.continue().catch(()=>{})});await two.goto(base+'/broken.html');return two};
+ const r=await probe(page,{quick:true,cart:true,fresh});await page.close();await two?.close();const f=by(r);
+ assert.equal(f['Add to cart'],'cart-dead');assert.equal(f['Order now'],'covered');assert.equal(f.Reviews,'tab-dead');assert.equal(f['Size guide'],'anchor-missing')});
