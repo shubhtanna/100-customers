@@ -15,5 +15,7 @@
 <div role="tablist"><button role="tab" aria-selected="true">Description</button><button role="tab" aria-selected="false">Reviews</button></div>
 <button aria-expanded="false" aria-controls="care" onclick="var o=this.getAttribute('aria-expanded')!='true';this.setAttribute('aria-expanded',o);document.getElementById('care').hidden=!o">Washing instructions</button><div id="care" hidden>Cold wash.</div>
 <a href="#details">Details</a><section id="details" style="margin-top:900px"><h2>Details</h2></section>
+<button onclick="fetch('/api/collect',{method:'POST'})">Quick add to cart</button>
+<button aria-expanded="false" onclick="navigator.sendBeacon('/g/collect','x')">Size finder</button>
 <footer><a href="#" aria-label="Instagram">IG</a> <a href="https://www.facebook.com/" aria-label="Facebook">FB</a> <a href="https://twitter.com/bluekurta" aria-label="Twitter">TW</a></footer>
 </body></html>

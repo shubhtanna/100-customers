@@ -209,7 +209,7 @@ async function peek(home){try{const g=await grab(home.href,7000);if(g.status!==2
 const kindOf=u=>{const p=u.pathname.toLowerCase();return p==='/'?'home':/\/(products?|p|dp)\//.test(p)?'product':/\/(collections?|category|categories|shop)(\/|$)/.test(p)?'collection':/return|refund|exchange|shipping|terms/.test(p)?'returns':/about|our-story/.test(p)?'about':'other'};
 async function only(home,urls,send){
  const list=[];for(const x of urls){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(list.length<5&&!list.some(v=>v.href===u.href))list.push(u)}
- const id=crypto.createHash('sha1').update('v30|only|'+list.map(u=>u.href).join()).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
+ const id=crypto.createHash('sha1').update('v31|only|'+list.map(u=>u.href).join()).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5)return send({done:pack(JSON.parse(fs.readFileSync(file,'utf8')))});
  if(!SELF)await enter(send);
  let prof,browser,stop=false;send.off=()=>{stop=true;browser?.process()?.kill('SIGKILL')};
@@ -229,7 +229,7 @@ async function visit(input,list,sure,send){
  const home=await checkUrl(input),mine={};
  const picked=list.filter(([k])=>k==='page').map(x=>x[1]);if(picked.length)return only(home,picked,send);
  for(const[k,x]of list){const u=await checkUrl(x);if(apex(u.hostname)!==apex(home.hostname))throw Error(`All pages must be from ${apex(home.hostname)}. Check: ${u.hostname}`);if(SLOTS.includes(k)&&u.href!==home.href&&!Object.values(mine).some(m=>m.url===u.href))mine[k]={url:u.href,text:'',own:1}}
- const id=crypto.createHash('sha1').update('v30|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
+ const id=crypto.createHash('sha1').update('v31|'+home.href+'|'+(sure?'sure|':'')+JSON.stringify(mine)).digest('hex').slice(0,12),dir=path.join(CAP,id),file=path.join(dir,'site.json'),t0=Date.now();
  if(fs.existsSync(file)&&Date.now()-fs.statSync(file).mtimeMs<36e5){const old=JSON.parse(fs.readFileSync(file,'utf8'));if(!old.failed.length)return send({done:pack(old)})}
  if(!SELF)await enter(send);
  let prof,browser,stop=false;send.off=()=>{stop=true;browser?.process()?.kill('SIGKILL')};const spent=()=>Date.now()-t0;

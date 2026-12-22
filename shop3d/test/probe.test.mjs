@@ -25,6 +25,7 @@ test('every broken button and link on the broken shop is found, by its own words
   {'Add to cart':'cart-dead','Buy now':'click-error','Order now':'covered',Checkout:'checkout-dead','Proceed to checkout':'checkout-404'});
  assert.equal(f.Contact,'link-dead');assert.equal(f['Returns policy'],'link-404');assert.equal(f['Size guide'],'anchor-missing');
  assert.equal(f['Shipping details'],'toggle-dead');assert.equal(f.Returns,'toggle-stuck');assert.equal(f.Reviews,'tab-dead');assert.equal(f.Menu,'toggle-dead');
+ assert.equal(f['Quick add to cart'],'cart-dead','an analytics ping is not an order');assert.equal(f['Size finder'],'toggle-dead','nor is it a menu opening');
  assert.equal(f.Instagram,'social-placeholder');assert.equal(f.Facebook,'social-root');
  for(const ok of['Add to bag','Washing instructions','Details','Twitter','About us','Description'])assert.equal(f[ok],undefined,ok+' works and must not be flagged');
  assert.deepEqual(posts,[],'even the working "Add to bag" added nothing: the order is stopped before it leaves the browser')});

@@ -9,6 +9,8 @@
 const SOCIAL=/(?:^|\.)(instagram|facebook|twitter|x|linkedin|youtube|youtu|pinterest|threads|snapchat|tiktok|telegram|t|wa|whatsapp)\.(?:com|be|me|net)$/i;
 /* buttons the bot never presses, whatever the page says: accounts, mailing lists, payments, anything that sends or saves */
 const NEVER=/log ?in|sign ?in|sign ?up|register|create account|subscribe|newsletter|submit|send|apply (?:coupon|code)|place (?:your )?order|pay(?:ment)? now|pay securely|continue to pay|verify|otp|save|delete|remove|clear|unsubscribe/i;
+/* a ping to an analytics service is sent by dead and working buttons alike: it shows nothing about the button */
+const PING=/collect|analytics|track|telemetry|beacon|pixel|monorail|clarity|gtm|gtag|facebook|doubleclick|\/events?\b|\/logs?\b/i;
 const BLOCKED=/\/cart\/(?:add|change|update|clear)|add[-_]?to[-_]?cart|\/checkouts?(?:[/?#]|$)/i;
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),dbg=m=>{if(process.env.PROBE_DEBUG)console.log('   signal:',String(m).slice(0,300))};
 const OPENED='[role=dialog]:not([hidden]),[aria-modal=true],[class*=drawer i][class*=open i],[class*=cart i][class*=open i],[class*=modal i][class*=open i],[class*=toast i],[class*=notification i],[class*=snackbar i],[class*=error i],.mini-cart';
@@ -16,7 +18,7 @@ const OPENED='[role=dialog]:not([hidden]),[aria-modal=true],[class*=drawer i][cl
 /* Called by the page's own request handler, first. Returns true when it stopped the request. */
 function guard(page,q){const s=page.__probe;if(!s||!s.block)return false;let u;try{u=new URL(q.url())}catch{return false}
  const nav=q.isNavigationRequest&&q.isNavigationRequest()&&q.frame()===page.mainFrame();
- if(q.method()!=='GET'||BLOCKED.test(u.pathname+u.search)||nav&&u.href.split('#')[0]!==s.home){s.blocked.push({url:u.pathname+u.search,method:q.method(),nav:!!nav});q.abort().catch(()=>{});return true}
+ if(q.method()!=='GET'||BLOCKED.test(u.pathname+u.search)||nav&&u.href.split('#')[0]!==s.home){s.blocked.push({url:u.pathname+u.search,full:u.href,method:q.method(),nav:!!nav});q.abort().catch(()=>{});return true}
  return false}
 
 /* Call this when the page is created, before it loads. A page whose own scripts did not load cannot be judged: a button can look dead
@@ -70,7 +72,8 @@ function textHint(){return/sold out|out of stock|unavailable|select (?:a )?(?:si
 const LATE=/cart|bag|basket|search|menu|account|log ?in|sign ?in|filter|sort|currency|country|language|region|location|pincode|chat/i;
 async function probe(page,opts={}){
  const cart=!!opts.cart,quick=!!opts.quick,found=[],R=['cart','checkout','social','toggle','tab','anchor','link','plink','button'],tried=Object.fromEntries(R.map(k=>[k,0])),worked=Object.fromEntries(R.map(k=>[k,0]));
- const errors=[];const onerr=e=>errors.push(String(e&&e.message||e).slice(0,160));page.on('pageerror',onerr);
+ const errors=[];/* a failed fetch is our own doing (we stop orders and pings), not the shop's mistake */
+ const onerr=e=>{const m=String(e&&e.message||e);if(!/failed to fetch|networkerror|load failed|aborted|err_failed/i.test(m))errors.push(m.slice(0,160))};page.on('pageerror',onerr);
  const say=(id,level,role,c,title,detail)=>found.push({id,level,role,label:c.label,title,detail,at:{x:c.x,y:c.y,w:c.w,h:c.h},tag:c.tag});
  const key=async()=>{await page.keyboard.press('Escape').catch(()=>{});await wait(200)};
  try{
@@ -101,6 +104,7 @@ async function probe(page,opts={}){
     worked[c.role==='checkout'?'checkout':'link']++;continue}
    /* a control with something on top of it: ignore stacked slides, pictures and the other half of the same component */
    if(q.covered&&q.inView&&['cart','checkout','toggle','tab','button','plink'].includes(c.role)&&!q.media&&!q.slide){c.coveredBy=q.by||'another element'}
+   if(c.role==='toggle'&&/\b(?:slide|carousel|next|prev(?:ious)?)\b/i.test(c.label))continue;/* slider arrows move pictures sideways, which we cannot judge */
    if(c.role==='toggle'&&c.foot)continue;/* footer headings fold only on small screens */
    if(c.disabled){if(c.role==='cart'&&!hint)say('disabled','mid','cart',c,`“${c.label}” is greyed out and nothing says why`,'A shopper cannot tell whether the item is sold out or they missed a step. Say why, next to the button.');else worked[c.role]++;continue}
    if(q.covered&&q.inView&&!c.coveredBy)continue;/* covered by a picture or a stacked slide: not judged */
@@ -108,10 +112,14 @@ async function probe(page,opts={}){
    if(c.role==='cart'||c.role==='checkout'){if(cart)todo.push(c);continue}
    todo.push(c)}
   /* pass 2: the clicks. Controls that open a layer over the page (cart, search, menu) go last, and are closed again */
-  const rank=c=>c.role==='cart'||c.role==='checkout'?0:LATE.test(c.label)?2:1;todo.sort((a,b)=>rank(a)-rank(b));
+  let dirty=false,reloads=0;const rank=c=>c.role==='cart'||c.role==='checkout'?0:c.role==='anchor'||c.role==='plink'?1:LATE.test(c.label)?3:2;todo.sort((a,b)=>rank(a)-rank(b));
   for(const c of todo){if(Date.now()-t0>budget)break;
    try{
-   const q=await page.evaluate(place,c.n);if(!q)continue;
+   let q=await page.evaluate(place,c.n);if(!q)continue;
+   /* something opened by an earlier click may be in the way, or the last click changed the page: start again from a clean page */
+   if(dirty||q.covered&&!c.coveredBy){if(reloads<8){reloads++;dirty=false;page.__probe.block=false;await page.goto(home,{waitUntil:'load',timeout:8000}).catch(()=>{});await wait(quick?250:900);await page.evaluate(`window.SOCIAL_RE=${SOCIAL.toString()}`);await page.evaluate(collect);q=await page.evaluate(place,c.n);if(!q)continue}
+    if(q.covered&&!c.coveredBy)continue}
+   if(!q.inView)continue;/* off the side of the screen, as in a slider: a shopper cannot press it there, so it is not judged */
    /* many menus open when the mouse rests on them: that counts as working */
    const hoverable=c.role==='toggle'||c.role==='plink'||c.role==='tab';
    let rest=null;if(hoverable){await page.mouse.move(1,1);await wait(120);rest=await page.evaluate(snap,c.n)}
@@ -123,8 +131,11 @@ async function probe(page,opts={}){
    const s=page.__probe,before=await page.evaluate(snap,c.n);if(!before)continue;const e0=errors.length,sawBefore=await page.evaluate(o=>document.querySelectorAll(o).length,OPENED);
    const pic0=await shot(page);await wait(180);const pic1=await shot(page),still=pic0&&pic1&&Buffer.compare(pic0,pic1)===0;/* if the page moves by itself, the picture proves nothing */
    s.block=true;s.blocked=[];await page.mouse.click(q.x,q.y);
-   const moved=await settle(page,c.n,before,()=>s.blocked.length>0,c.role==='cart'||c.role==='checkout'?(quick?900:2500):(quick?900:3000),sawBefore,still&&c.tag!=='a'?pic1:null,sy0);/* a link that was clicked turns the visited colour: not a sign that it worked */
+   /* stopped requests that show the button did something: leaving the page, or (for shopping buttons) an order being sent */
+   const shopping=c.role==='cart'||c.role==='checkout',acted=()=>s.blocked.some(x=>x.nav||shopping&&(BLOCKED.test(x.url)||x.method!=='GET'&&!PING.test(x.full)));
+   const moved=await settle(page,c.n,before,acted,c.role==='cart'||c.role==='checkout'?(quick?900:2500):(quick?900:3000),sawBefore,still&&c.tag!=='a'?pic1:null,sy0);/* a link that was clicked turns the visited colour: not a sign that it worked */
    const after=await page.evaluate(snap,c.n);s.block=false;
+   if(moved)dirty=true;
    if(c.role==='anchor'){const jumped=Math.abs(await page.evaluate(()=>scrollY)-sy0)>40,opened=before&&after&&(after.sel!==before.sel||after.exp!==before.exp||after.tl-before.tl>=15);if(jumped||opened){worked.anchor++;await key()}else say('anchor-missing','mid','anchor',c,`“${c.label}” jumps to a place that is not on the page`,'The link points at a section that does not exist, and when we clicked it nothing moved or opened.');continue}
    if(c.role==='cart'||c.role==='checkout'){
     if(c.coveredBy&&!moved)say('covered','high',c.role,c,`“${c.label}” cannot be clicked`,`Something else (${c.coveredBy}) sits on top of it, and when we clicked, nothing happened.`);
@@ -155,11 +166,11 @@ async function probe(page,opts={}){
  if(doubt.length){let again=null;try{const p2=await opts.fresh();if(p2)again=await probe(p2,{cart,quick,only:doubt.map(f=>f.label),budget:opts.budget})}catch(e){}
   for(const f of doubt){const same=x=>x.id===f.id&&x.label===f.label;if(again&&again.problems.some(same))continue;found.splice(found.indexOf(f),1);if(!again||again.unsure.some(same))second.push(f)}}
  /* some of the page's scripts did not load: say what we saw, but never call a button dead */
- const partial=!!(page.__fails&&page.__fails.length),SOFT=/-dead$|^covered$|^click-error$|^toggle-stuck$/;
+ const partial=!opts.fresh&&!!(page.__fails&&page.__fails.length),/* with a second look, that page's own scripts decide */SOFT=/-dead$|^covered$|^click-error$|^toggle-stuck$/;
  const unsure=partial?found.filter(f=>SOFT.test(f.id)):[];if(partial)for(const f of unsure)found.splice(found.indexOf(f),1);
  const order={high:0,mid:1};found.sort((a,b)=>order[a.level]-order[b.level]);
  const t=Object.values(tried).reduce((a,b)=>a+b,0),w=Object.values(worked).reduce((a,b)=>a+b,0);
- return{problems:found,unsure:[...unsure,...second],partial,failedScripts:page.__fails?page.__fails.length:0,tried,worked,total:t,ok:w}}
+ return{problems:found,unsure:[...unsure,...second],partial:partial||second.length>0,failedScripts:page.__fails?page.__fails.length:0,tried,worked,total:t,ok:w}}
 
 /* wait for a change, up to a few seconds: a pop-up that opens after a moment is not a dead button */
 async function shot(page){try{return await page.screenshot({type:'jpeg',quality:35})}catch{return null}}
